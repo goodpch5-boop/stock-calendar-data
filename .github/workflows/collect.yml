@@ -1,0 +1,49 @@
+name: DART 일정 수집
+
+on:
+  schedule:
+    - cron: "0 22 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: DART 연결 테스트 (키 없이)
+        run: |
+          echo "opendart.fss.or.kr 연결을 확인합니다..."
+          code=$(curl -sS -o /tmp/dart-test.html -w "%{http_code}" --max-time 30 https://opendart.fss.or.kr/ || echo "000")
+          echo "HTTP 응답 코드: $code"
+          if [ "$code" = "000" ]; then
+            echo "::warning::DART 서버 연결 실패. 수집 단계도 실패할 수 있습니다."
+          else
+            echo "연결 성공"
+          fi
+
+      - name: 공모 일정·전 종목 수집
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+        run: python3 collect-dart.py --days 90
+
+      - name: 결과 JSON 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "변경된 데이터가 없어 커밋하지 않습니다."
+          else
+            git commit -m "DART 수집 데이터 업데이트 $(date -u +%Y-%m-%d)"
+            git push
+          fi
