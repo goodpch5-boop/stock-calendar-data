@@ -3,5 +3,265 @@
  "collectedAt": "2026-12-30",
  "lookbackDays": 90,
  "filingsChecked": 62,
- "events": []
+ "events": [],
+ "diagnostics": {
+  "estkStatusCounts": {
+   "000": 30,
+   "013": 32
+  },
+  "reasonCounts": {
+   "estkRs 행 없음": 30,
+   "estkRs status=013 조회된 데이타가 없습니다.": 32
+  },
+  "details": [
+   {
+    "corpName": "범한메카텍",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "비앤비코리아",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "아이텍",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "바이다",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "이나인페이",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "피지티",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "씨아이에스케미칼",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "제이앤티지",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "태석광학",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "엠디에스코리아",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "제논",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "데스틴파워",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "한솔아이원스",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "다비오",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "인터엑스",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "대동",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "비엔케이제4호기업인수목적",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "엣지파운드리",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "우리투자제1호스팩",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "엔키화이트햇",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "마더스제약",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "신영스팩12호",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "큐리언트",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "이렘",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "유캐스트",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "KTE",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "아델",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "엠비디",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "이노보테라퓨틱스",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "하나에어로",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "삼성바이오로직스",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "에이엘로봇",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "에스에프씨",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "씨앤엠",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "영광와이케이엠씨",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "에이엔에이치스트럭쳐",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "넥스아이",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "바로팜",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "동원파츠",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "옵토닉스",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "상지건설",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "뷰노",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "케이엠에프",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "아이엠스팩1호",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "휴림에이텍",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "이에스티",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "래블업",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "영광",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "인텔리빅스",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "크리에이츠",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "한화플러스제6호스팩",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "티앤이코리아",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "아이에이",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "에스케이증권제14호기업인수목적",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "에코프로비엠",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "디티에스",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "엘앤씨바이오",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "SimwonAmericaCorp.",
+    "reason": "estkRs 행 없음"
+   },
+   {
+    "corpName": "엠에스바이오",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "SK디앤디",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "엘리스",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   },
+   {
+    "corpName": "진코스텍",
+    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+   }
+  ]
+ }
 }
