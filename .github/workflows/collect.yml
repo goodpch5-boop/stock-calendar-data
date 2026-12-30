@@ -2,8 +2,10 @@ name: DART 일정 수집
 
 on:
   schedule:
-    # 매일 한국시간 아침 7시 (UTC 22:00, 전날)
+    # 매일 한국시간 아침 7시 (UTC 22:00, 전날) — 밤사이 공시 확인용
     - cron: "0 22 * * *"
+    # 매일 한국시간 저녁 6시 (UTC 09:00) — 장 마감 후 당일 공시 확인용
+    - cron: "0 9 * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -32,9 +34,10 @@ jobs:
             echo "연결 성공"
           fi
 
-      - name: 공모 일정·전 종목 수집
+      - name: 공모 일정·전 종목·최근 공시 수집
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
         run: python3 collect-dart.py --days 90
 
       - name: KRICS 업종 분류 수집
