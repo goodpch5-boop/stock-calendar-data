@@ -14,7 +14,12 @@
 산출물(기존 www/data/events.json 은 덮어쓰지 않음):
   data/stocks.json      전 종목 검색용 (종목명, 종목코드, corp_code, 시장구분)
   data/ipo-events.json  공모 청약/납입 일정 (events.json 형식)
-  data/disclosures.json 최근 공시 전체 목록 (앱이 관심종목으로 거름)
+  data/disclosures.json 최근 7일 공시 (앱 첫 화면용)
+  data/disclosures-YYYY-MM.json 최근 1년 공시 월별 (오래된 공시 보기용)
+  data/disclosures-index.json 월별 파일 목록
+  data/periodic-YYYY.json 정기공시(사업·반기·분기보고서) 최근 3년 연도별
+  data/periodic-index.json 정기공시 연도별 파일 목록
+  data/ipo-doc-cache.json 공모 원본 추출 캐시 (증분 수집용)
 
 종목 정제(체크 24번):
   공공데이터포털 금융위원회_KRX상장종목정보(공공누리 제1유형, 출처표시)로
@@ -29,10 +34,15 @@
   청약기일과 납입기일을 라벨-값 대응으로 읽는다. 청약 기간이 달력 5일을 넘거나
   납입일이 청약 종료일 이전이면 버리고 진단에만 남긴다.
 
-공시 전부(체크 27번):
-  list.json으로 최근 공시를 받아 종목코드 있는 것만 disclosures.json에
-  발행한다. 하루 2회 수집(워크플로 cron 07:00/18:00 KST) 기준이라
-  최근 7일치를 유지하면 앱이 아침·저녁으로 거를 수 있다.
+공시 전부(체크 27번/40번):
+  list.json으로 공시를 받아 종목코드 있는 것만 발행한다. 최근 7일은
+  disclosures.json(첫 화면용), 최근 1년은 월별 파일로 나눈다(관심종목
+  한 종목을 골라 오래된 공시를 볼 때 해당 월만 읽으면 된다).
+  정기공시(사업·반기·분기보고서)만은 JH님 결정(2026-12-31)으로
+  최근 3년을 연도별 파일(periodic-YYYY.json)로 따로 보관한다.
+  스팩 공모는 종목 정제와 같은 기준으로 제외한다(체크 38번).
+  증분 수집: 공모 원본 추출은 접수번호 캐시로 건너뛰고, 공시는 기존
+  월별 파일에 새로 받은 구간만 합친다.
 
 정정공시 처리:
   공시검색에서 증권신고서(지분증권)만 추리고, 같은 corp_code 는
@@ -128,6 +138,12 @@ def ipo_events_from_estk(corp_name, rows, today, diag=None):
     events = []
     for r in latest_by_corp(rows):
         name = r.get("corp_name") or corp_name
+        if SPAC_RE.search(name or ""):
+            # 체크 38번: 스팩 공모는 종목 정제와 같은 기준으로 제외
+            if diag is not None:
+                diag.append({"corpName": name, "rceptNo": r.get("rcept_no", ""),
+                             "reason": "스팩(기업인수목적) 공모 제외"})
+            continue
         rcept = r.get("rcept_no", "")
         sbd = parse_dates(r.get("sbd", ""))
         pymd = parse_dates(r.get("pymd", ""))
@@ -633,17 +649,25 @@ def fetch_document_tables(rcept_no):
     return tables
 
 
-def ipo_events_from_document(filing, today, diag):
-    """estkRs가 빈 신고서 1건의 원본 표에서 일정 추출 시도."""
+def ipo_events_from_document(filing, today, diag, cache=None):
+    """estkRs가 빈 신고서 1건의 원본 표에서 일정 추출 시도.
+    cache(접수번호 -> 추출 결과)가 있으면 원본을 다시 받지 않는다.
+    정정공시는 접수번호가 새로 발급되므로 자동으로 다시 추출된다.
+    다운로드 실패는 캐시하지 않아 다음 수집에서 재시도한다."""
     name = filing.get("corp_name", "")
     rcept = filing.get("rcept_no", "")
-    try:
-        tables = fetch_document_tables(rcept)
-    except Exception as e:  # 원본 다운로드 실패는 진단에만 남긴다
-        diag.append({"corpName": name, "rceptNo": rcept,
-                     "reason": f"원본 다운로드 실패: {type(e).__name__}"})
-        return []
-    got = extract_ipo_dates_from_tables(tables, filing.get("rcept_dt"))
+    if cache is not None and rcept in cache:
+        got = cache[rcept]
+    else:
+        try:
+            tables = fetch_document_tables(rcept)
+        except Exception as e:  # 원본 다운로드 실패는 진단에만 남긴다
+            diag.append({"corpName": name, "rceptNo": rcept,
+                         "reason": f"원본 다운로드 실패: {type(e).__name__}"})
+            return []
+        got = extract_ipo_dates_from_tables(tables, filing.get("rcept_dt"))
+        if cache is not None:
+            cache[rcept] = got
     for problem in got["problems"]:
         diag.append({"corpName": name, "rceptNo": rcept,
                      "reason": f"원본 추출 검증 실패: {problem}",
@@ -683,7 +707,29 @@ def collect_ipo(days):
     events, checked, diag = [], 0, []
     status_counts = {}
     doc_budget = 80  # 원본 다운로드 상한 (호출 한도 보호)
+    # 증분 수집: 이미 추출한 원본은 접수번호 캐시로 건너뛴다.
+    # 캐시 파일은 data/에 커밋되어 다음 실행(체크아웃)에 그대로 남는다.
+    cache_path = DATA / "ipo-doc-cache.json"
+    cache = {}
+    if cache_path.exists():
+        try:
+            cache = json.loads(cache_path.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            cache = {}
+    spac_skipped = 0
     for f in latest_by_corp(filings):
+        if SPAC_RE.search(f.get("corp_name", "") or ""):
+            spac_skipped += 1
+            diag.append({"corpName": f.get("corp_name", ""),
+                         "rceptNo": f.get("rcept_no", ""),
+                         "reason": "스팩(기업인수목적) 공모 제외"})
+            continue
+        cached = cache.get(f.get("rcept_no", ""))
+        if cached and (cached.get("sbd") or cached.get("pymd")):
+            # 날짜를 이미 뽑은 원본은 estkRs 확인도 건너뛴다
+            checked += 1
+            events += ipo_events_from_document(f, end.isoformat(), diag, cache)
+            continue
         # 1차: 기존 기간으로 estkRs 확인
         attempts = [(fmt(bgn), fmt(end))]
         got_events = []
@@ -707,36 +753,95 @@ def collect_ipo(days):
         checked += 1
         if got_events:
             events += got_events
+        elif f.get("rcept_no", "") in cache:
+            # 추출했지만 날짜가 없던 원본: 다운로드 없이 캐시 결과만 사용
+            events += ipo_events_from_document(f, end.isoformat(), diag, cache)
         elif doc_budget > 0:
             doc_budget -= 1
-            events += ipo_events_from_document(f, end.isoformat(), diag)
+            events += ipo_events_from_document(f, end.isoformat(), diag, cache)
         else:
             diag.append({"corpName": f.get("corp_name", ""),
                          "reason": "원본 다운로드 상한 도달로 건너뜀"})
+    # 캐시 정리: 접수일이 180일보다 오래된 항목은 버린다
+    cutoff = (end - timedelta(days=180)).strftime("%Y%m%d")
+    cache = {k: v for k, v in cache.items() if k[:8] >= cutoff}
+    DATA.mkdir(exist_ok=True)
+    cache_path.write_text(json.dumps(cache, ensure_ascii=False),
+                          encoding="utf-8")
     events.sort(key=lambda e: e["date"])
     reason_counts = {}
     for x in diag:
         reason_counts[x["reason"]] = reason_counts.get(x["reason"], 0) + 1
     return {"source": "OPEN DART list.json + estkRs.json + document.xml",
             "collectedAt": end.isoformat(), "lookbackDays": days,
-            "filingsChecked": checked, "events": events,
+            "filingsChecked": checked, "spacSkipped": spac_skipped,
+            "docCacheSize": len(cache), "events": events,
             "diagnostics": {"estkStatusCounts": status_counts,
                             "reasonCounts": reason_counts, "details": diag}}
 
 
 
-# ---------- 체크 27번: 최근 공시 전체 목록 ----------
+# ---------- 체크 27번/40번: 공시 목록 (최근 7일 + 1년 월별) ----------
+#
+# 2026-12-30 실측: 최근 7일 2,872건이 621KB(50페이지)였다.
+# 1년치를 한 파일로 만들면 약 15만 건·18MB가 되어 앱이 첫 화면에서
+# 읽기엔 크다. 그래서:
+# - disclosures.json: 최근 7일 전체 필드 (기존 형식 유지, 첫 화면용)
+# - disclosures-YYYY-MM.json: 최근 1년(12개월)을 월별로 나눈 축소 필드
+#   (종목명·corpCode 등은 앱이 종목 목록에서 찾는다). 한 달 약 12,300건,
+#   약 1.5MB(gzip 약 150KB), 12개 파일 합계 약 18MB. 관심종목 한 종목을
+#   골라 오래된 공시를 볼 때 해당 월 파일만 읽으면 된다.
+# 증분 수집: 기존 월별 파일이 있으면 마지막 수집일-2일부터만 새로 받아
+# 합친다(겹치는 구간은 접수번호로 중복 제거). 보관 기간을 늘린 직후처럼
+# 기존 아카이브가 보관 시작일보다 늦게 시작하면 부족한 앞 구간만 따로
+# 백필한다. 백필은 30일 구간으로 나눠 받는다(긴 기간 한 번 조회 제한과
+# 페이지 상한 회피). 첫 백필은 약 2,600페이지로 호출 한도 20,000/일 안.
+# 정정공시는 접수번호가 새로 발급되므로 새 행으로 들어오고, 옛 행은
+# 앱의 최종보고서 필터가 거른다.
 
-def collect_disclosures(days=7, max_pages=60):
-    """최근 days일 공시 중 종목코드 있는 것만. 페이지 상한으로 호출 한도 보호.
-    list.json은 접수일(rcept_dt)만 주고 접수 시각은 주지 않는다."""
-    end = date.today()
-    bgn = end - timedelta(days=days)
+DISC_KEEP_DAYS = 365
+DISC_RECENT_DAYS = 7
+
+
+def _disc_month(rcept_dt):
+    digits = re.sub(r"\D", "", rcept_dt or "")
+    return f"{digits[:4]}-{digits[4:6]}" if len(digits) >= 6 else None
+
+
+def _trim_disc(row):
+    return {"stockCode": row["stockCode"],
+            "reportName": (row.get("reportName") or "").strip(),
+            "rceptNo": row["rceptNo"], "rceptDt": row["rceptDt"]}
+
+
+def merge_disclosures(existing, new_rows, cutoff_dt):
+    """기존 행 + 새 행을 접수번호로 중복 제거해 합치고 cutoff 이전은 버린다."""
+    by_no = {r["rceptNo"]: r for r in existing}
+    for r in new_rows:
+        by_no[r["rceptNo"]] = r
+    rows = [r for r in by_no.values() if r["rceptDt"] >= cutoff_dt]
+    rows.sort(key=lambda r: r["rceptNo"], reverse=True)
+    return rows
+
+
+def split_disclosures_by_month(rows):
+    months = {}
+    for r in rows:
+        m = _disc_month(r["rceptDt"])
+        if m:
+            months.setdefault(m, []).append(_trim_disc(r))
+    return months
+
+
+def _fetch_disclosure_rows(bgn, end, max_pages, pblntf_ty=None):
     fmt = lambda d: d.strftime("%Y%m%d")
     rows, page, total_page = [], 1, 1
     while page <= min(total_page, max_pages):
-        d = call_json("list.json", {"bgn_de": fmt(bgn), "end_de": fmt(end),
-                                    "page_no": page, "page_count": 100})
+        params = {"bgn_de": fmt(bgn), "end_de": fmt(end),
+                  "page_no": page, "page_count": 100}
+        if pblntf_ty:
+            params["pblntf_ty"] = pblntf_ty
+        d = call_json("list.json", params)
         if d.get("status") != "000":
             raise RuntimeError(f"list.json status={d.get('status')} {d.get('message')}")
         total_page = int(d.get("total_page", 1))
@@ -753,13 +858,218 @@ def collect_disclosures(days=7, max_pages=60):
                          "corpCls": x.get("corp_cls", ""),
                          "rm": x.get("rm", "")})
         page += 1
-    rows.sort(key=lambda r: r["rceptNo"], reverse=True)
+    return rows, page - 1, total_page
+
+
+def _fetch_disclosure_rows_chunked(bgn, end, chunk_days=30,
+                                   max_pages_per_chunk=300):
+    """긴 구간을 chunk_days 단위로 나눠 받는다(백필용).
+    한 달 공시가 약 12,300건이라 구간당 약 130페이지, 상한 300페이지면
+    정기보고서 시즌에도 여유가 있다."""
+    rows, pages, total_page, truncated = [], 0, 0, False
+    cur = bgn
+    while cur <= end:
+        chunk_end = min(end, cur + timedelta(days=chunk_days - 1))
+        got, fetched, chunk_total = _fetch_disclosure_rows(
+            cur, chunk_end, max_pages_per_chunk)
+        rows += got
+        pages += fetched
+        total_page += chunk_total
+        truncated = truncated or chunk_total > max_pages_per_chunk
+        cur = chunk_end + timedelta(days=1)
+    return rows, pages, total_page, truncated
+
+
+def disclosure_fetch_windows(cutoff, end, last_collected, existing_oldest):
+    """이번 실행에서 새로 받아야 할 구간 목록.
+
+    - 기존 아카이브가 없으면 보관 기간 전체를 백필한다.
+    - 아카이브가 보관 시작일보다 한참 늦게 시작하면(보관 기간을 늘린
+      직후 등) 부족한 앞 구간만 백필한다. 가장 오래된 행이 시작일
+      근처(7일 안)면 이미 채워진 것으로 본다.
+    - 최근 구간은 마지막 수집일 이틀 전부터 받는다(늦게 등록되는 공시
+      대비). 단, 최근 7일 파일이 비지 않게 최소 7일 구간은 항상 받는다.
+    """
+    if not existing_oldest or not last_collected:
+        return [(cutoff, end)]
+    windows = []
+    if existing_oldest > cutoff + timedelta(days=7):
+        windows.append((cutoff, min(end, existing_oldest - timedelta(days=1))))
+    recent_bgn = max(cutoff, min(last_collected - timedelta(days=2),
+                                 end - timedelta(days=DISC_RECENT_DAYS)))
+    windows.append((recent_bgn, end))
+    return windows
+
+
+def collect_disclosures(keep_days=DISC_KEEP_DAYS):
+    """최근 7일 파일 + 1년 월별 파일을 만들어 data/에 직접 쓴다.
+    반환: 최근 7일 dict(기존 disclosures.json 형식)."""
+    end = date.today()
+    cutoff = end - timedelta(days=keep_days)
+    cutoff_dt = cutoff.strftime("%Y%m%d")
+    # 기존 월별 파일 읽기 (증분 수집의 바탕)
+    existing, last_collected = [], None
+    index_path = DATA / "disclosures-index.json"
+    if index_path.exists():
+        try:
+            idx = json.loads(index_path.read_text(encoding="utf-8"))
+            last_collected = idx.get("collectedAt")
+            for m in idx.get("months", []):
+                p = DATA / f"disclosures-{m['month']}.json"
+                if p.exists():
+                    existing += json.loads(
+                        p.read_text(encoding="utf-8")).get("disclosures", [])
+        except (ValueError, OSError):
+            existing, last_collected = [], None
+    existing_oldest = None
+    if existing:
+        oldest_dt = min(r["rceptDt"] for r in existing)
+        existing_oldest = date(int(oldest_dt[:4]), int(oldest_dt[4:6]),
+                               int(oldest_dt[6:8]))
+    last_date = (date.fromisoformat(last_collected)
+                 if existing and last_collected else None)
+    new_rows, pages, total_page, truncated = [], 0, 0, False
+    for bgn, win_end in disclosure_fetch_windows(
+            cutoff, end, last_date, existing_oldest):
+        got, fetched, win_total, win_trunc = _fetch_disclosure_rows_chunked(
+            bgn, win_end)
+        new_rows += got
+        pages += fetched
+        total_page += win_total
+        truncated = truncated or win_trunc
+    merged = merge_disclosures(existing, new_rows, cutoff_dt)
+    months = split_disclosures_by_month(merged)
+    DATA.mkdir(exist_ok=True)
+    index_months = []
+    for month in sorted(months):
+        payload = {"source": "OPEN DART list.json",
+                   "attribution": "출처: 금융감독원 전자공시시스템(Open DART)",
+                   "month": month, "count": len(months[month]),
+                   "disclosures": months[month]}
+        (DATA / f"disclosures-{month}.json").write_text(
+            json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8")
+        index_months.append({"month": month, "count": len(months[month])})
+    # 보관 기간을 벗어난 옛 월 파일 제거
+    for p in DATA.glob("disclosures-????-??.json"):
+        if p.stem.replace("disclosures-", "") not in months:
+            p.unlink()
+    (DATA / "disclosures-index.json").write_text(json.dumps(
+        {"source": "OPEN DART list.json",
+         "attribution": "출처: 금융감독원 전자공시시스템(Open DART)",
+         "collectedAt": end.isoformat(), "keepDays": keep_days,
+         "keepMonths": 12, "months": index_months},
+        ensure_ascii=False), encoding="utf-8")
+    # 최근 7일은 새로 받은 전체 필드 행에서 (기존 형식 유지)
+    recent_from = (end - timedelta(days=DISC_RECENT_DAYS)).strftime("%Y%m%d")
+    recent = [r for r in new_rows if r["rceptDt"] >= recent_from]
+    recent.sort(key=lambda r: r["rceptNo"], reverse=True)
     return {"source": "OPEN DART list.json",
             "attribution": "출처: 금융감독원 전자공시시스템(Open DART)",
-            "collectedAt": end.isoformat(), "lookbackDays": days,
-            "pagesFetched": page - 1, "totalPages": total_page,
-            "truncated": total_page > max_pages,
-            "count": len(rows), "disclosures": rows}
+            "collectedAt": end.isoformat(), "lookbackDays": DISC_RECENT_DAYS,
+            "pagesFetched": pages, "totalPages": total_page,
+            "truncated": truncated, "keepDays": keep_days,
+            "archiveMonths": index_months, "archiveCount": len(merged),
+            "count": len(recent), "disclosures": recent}
+
+
+# ---------- 체크 40번: 정기공시만 3년 보관 ----------
+#
+# JH님 결정(2026-12-31): 오래된 공시는 관심종목 한 종목을 골라 보되,
+# 정기공시만 3년까지. 사업·반기·분기보고서만 연도별 파일로 모은다.
+# 부담 추정: 상장사 약 2,700곳 × 연 4회 × 3년 ≈ 32,400건(+정정).
+# 축소 필드 행이 약 110바이트라 전체 약 3.6MB, 연도 파일 하나 약
+# 1.2MB(gzip 약 150KB). 앱은 고른 종목이 속한 연도 파일만 읽으면 된다.
+# list.json은 정기공시 유형(pblntf_ty=A)으로 좁혀 받는다. 처음 백필은
+# 90일 구간으로 나눠 약 330페이지(호출 한도 20,000/일 안), 이후 증분은
+# 마지막 수집일 이틀 전부터만 받아 평소 몇 페이지, 정기보고서 시즌에도
+# 한 달 약 2,700건이라 30페이지 안쪽이다.
+
+PERIODIC_KEEP_YEARS = 3
+PERIODIC_RE = re.compile(r"사업보고서|반기보고서|분기보고서")
+
+
+def is_periodic_report(report_name):
+    """사업·반기·분기보고서인지 제목으로 판별. [기재정정] 접두사 허용.
+    감사보고서·영업실적 등 정기공시 유형의 다른 보고서는 제외한다."""
+    return bool(PERIODIC_RE.search(re.sub(r"\s+", "", report_name or "")))
+
+
+def split_periodic_by_year(rows):
+    years = {}
+    for r in rows:
+        digits = re.sub(r"\D", "", r["rceptDt"] or "")
+        if len(digits) >= 4:
+            years.setdefault(digits[:4], []).append(_trim_disc(r))
+    return years
+
+
+def _fetch_periodic_rows(bgn, end):
+    """정기공시 유형만 90일 구간으로 나눠 받고 보고서명으로 다시 거른다.
+    구간을 나누는 이유는 긴 기간 한 번 조회가 막히거나 페이지 상한에
+    걸리는 경우를 피하기 위해서다."""
+    rows, pages = [], 0
+    cur = bgn
+    while cur <= end:
+        chunk_end = min(end, cur + timedelta(days=89))
+        got, fetched, _ = _fetch_disclosure_rows(cur, chunk_end, 200,
+                                                 pblntf_ty="A")
+        rows += [r for r in got if is_periodic_report(r["reportName"])]
+        pages += fetched
+        cur = chunk_end + timedelta(days=1)
+    return rows, pages
+
+
+def collect_periodic(keep_years=PERIODIC_KEEP_YEARS):
+    """정기공시 최근 3년을 연도별 파일로 만들어 data/에 직접 쓴다.
+    기존 연도 파일이 있으면 마지막 수집일 이틀 전부터만 새로 받아 합친다."""
+    end = date.today()
+    cutoff = end - timedelta(days=365 * keep_years)
+    cutoff_dt = cutoff.strftime("%Y%m%d")
+    existing, last_collected = [], None
+    index_path = DATA / "periodic-index.json"
+    if index_path.exists():
+        try:
+            idx = json.loads(index_path.read_text(encoding="utf-8"))
+            last_collected = idx.get("collectedAt")
+            for y in idx.get("years", []):
+                p = DATA / f"periodic-{y['year']}.json"
+                if p.exists():
+                    existing += json.loads(
+                        p.read_text(encoding="utf-8")).get("disclosures", [])
+        except (ValueError, OSError):
+            existing, last_collected = [], None
+    if existing and last_collected:
+        bgn = max(cutoff, date.fromisoformat(last_collected)
+                  - timedelta(days=2))
+    else:
+        bgn = cutoff  # 첫 백필: 3년 전체
+    new_rows, pages = _fetch_periodic_rows(bgn, end)
+    merged = merge_disclosures(existing, new_rows, cutoff_dt)
+    years = split_periodic_by_year(merged)
+    DATA.mkdir(exist_ok=True)
+    index_years = []
+    for year in sorted(years):
+        payload = {"source": "OPEN DART list.json (정기공시)",
+                   "attribution": "출처: 금융감독원 전자공시시스템(Open DART)",
+                   "year": year, "count": len(years[year]),
+                   "disclosures": years[year]}
+        (DATA / f"periodic-{year}.json").write_text(
+            json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8")
+        index_years.append({"year": year, "count": len(years[year])})
+    # 보관 기간을 벗어난 옛 연도 파일 제거
+    for p in DATA.glob("periodic-????.json"):
+        if p.stem.replace("periodic-", "") not in years:
+            p.unlink()
+    (DATA / "periodic-index.json").write_text(json.dumps(
+        {"source": "OPEN DART list.json (정기공시)",
+         "attribution": "출처: 금융감독원 전자공시시스템(Open DART)",
+         "collectedAt": end.isoformat(), "keepYears": keep_years,
+         "years": index_years}, ensure_ascii=False), encoding="utf-8")
+    return {"collectedAt": end.isoformat(), "keepYears": keep_years,
+            "pagesFetched": pages, "count": len(merged),
+            "years": index_years}
 
 
 def self_test():
@@ -861,7 +1171,83 @@ def self_test():
     got5 = extract_ipo_dates_from_tables(itech_tables, "20261221")
     assert got5["sbd"] == ["2027-03-15", "2027-03-16"], got5
     assert got5["pymd"] == ["2027-03-18"], got5  # 접수일 이전 납입일 제외
-    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 표 추출, 검증 규칙")
+    # 스팩 공모 제외 (종목 정제와 같은 기준)
+    spac = [{"corp_code": "00000003", "corp_name": "비엔케이제4호기업인수목적",
+             "rcept_no": "20261201000003",
+             "sbd": "2027년 01월 11일 ~ 2027년 01월 12일", "pymd": "2027년 01월 14일"}]
+    diag3 = []
+    assert ipo_events_from_estk("비엔케이제4호기업인수목적", spac,
+                                "2026-12-30", diag3) == []
+    assert "스팩" in diag3[0]["reason"], diag3
+    # 공시 병합/월별 분리 (증분 수집)
+    old = [{"stockCode": "005930", "reportName": "사업보고서",
+            "rceptNo": "20261001000001", "rceptDt": "20261001"},
+           {"stockCode": "005930", "reportName": "분기보고서",
+            "rceptNo": "20261201000002", "rceptDt": "20261201"}]
+    new = [{"corpName": "삼성전자", "stockCode": "005930", "corpCode": "00126380",
+            "reportName": "분기보고서  ", "rceptNo": "20261201000002",
+            "rceptDt": "20261201", "corpCls": "Y", "rm": ""},
+           {"corpName": "삼성전자", "stockCode": "005930", "corpCode": "00126380",
+            "reportName": "배당결정", "rceptNo": "20261230000003",
+            "rceptDt": "20261230", "corpCls": "Y", "rm": ""}]
+    merged = merge_disclosures(old, new, "20261002")  # 보관 시작일 이전 버림+중복 제거
+    assert [r["rceptNo"] for r in merged] == ["20261230000003", "20261201000002"], merged
+    months = split_disclosures_by_month(merged)
+    assert list(months) == ["2026-12"] and len(months["2026-12"]) == 2, months
+    assert set(months["2026-12"][0]) == {"stockCode", "reportName",
+                                         "rceptNo", "rceptDt"}, months
+    # 공시 보관 1년: 백필 구간 계산
+    assert DISC_KEEP_DAYS == 365
+    _cut, _end = date(2025, 12, 31), date(2026, 12, 31)
+    # 아카이브 없음: 전체 백필
+    assert disclosure_fetch_windows(_cut, _end, None, None) == [(_cut, _end)]
+    # 90일 아카이브만 있음: 부족한 앞 구간 백필 + 최근 구간
+    _w = disclosure_fetch_windows(_cut, _end, date(2026, 12, 30),
+                                  date(2026, 10, 2))
+    assert _w == [(_cut, date(2026, 10, 1)),
+                  (date(2026, 12, 24), _end)], _w
+    # 1년 아카이브 채워짐: 최근 구간만 (증분)
+    _w2 = disclosure_fetch_windows(_cut, _end, date(2026, 12, 30),
+                                   date(2026, 1, 3))
+    assert _w2 == [(date(2026, 12, 24), _end)], _w2
+    # 원본 추출 캐시: 캐시가 있으면 다운로드 없이 일정 생성
+    cache = {"20261228000244": {"sbd": ["2027-01-25", "2027-01-26"],
+                                 "pymd": ["2027-01-28"],
+                                 "evidence": {}, "problems": []}}
+    diag4 = []
+    ev4 = ipo_events_from_document(
+        {"corp_name": "범한메카텍", "corp_code": "x",
+         "rcept_no": "20261228000244", "rcept_dt": "20261228"},
+        "2026-12-30", diag4, cache)
+    assert [e["date"] for e in ev4] == ["2027-01-25", "2027-01-28"], ev4
+    # 정기공시 판별: 사업·반기·분기보고서만, 정정 접두사 허용
+    assert is_periodic_report("사업보고서 (2025.12)")
+    assert is_periodic_report("[기재정정]분기보고서 (2026.09)")
+    assert is_periodic_report("반기 보고서 (2026.06)")
+    assert not is_periodic_report("감사보고서")
+    assert not is_periodic_report("영업(잠정)실적(공정공시)")
+    assert not is_periodic_report("주요사항보고서(유상증자결정)")
+    # 정기공시 병합/연도 분리: 3년 이전 버림 + 중복 제거 + 축소 필드
+    p_old = [{"stockCode": "005930", "reportName": "사업보고서 (2022.12)",
+              "rceptNo": "20230301000001", "rceptDt": "20230301"},
+             {"stockCode": "005930", "reportName": "사업보고서 (2025.12)",
+              "rceptNo": "20260301000002", "rceptDt": "20260301"}]
+    p_new = [{"corpName": "삼성전자", "stockCode": "005930",
+              "corpCode": "00126380", "reportName": "사업보고서 (2025.12) ",
+              "rceptNo": "20260301000002", "rceptDt": "20260301",
+              "corpCls": "Y", "rm": ""},
+             {"corpName": "삼성전자", "stockCode": "005930",
+              "corpCode": "00126380", "reportName": "분기보고서 (2026.09)",
+              "rceptNo": "20261101000003", "rceptDt": "20261101",
+              "corpCls": "Y", "rm": ""}]
+    p_merged = merge_disclosures(p_old, p_new, "20231231")
+    assert [r["rceptNo"] for r in p_merged] == ["20261101000003",
+                                                "20260301000002"], p_merged
+    p_years = split_periodic_by_year(p_merged)
+    assert list(p_years) == ["2026"] and len(p_years["2026"]) == 2, p_years
+    assert set(p_years["2026"][0]) == {"stockCode", "reportName",
+                                       "rceptNo", "rceptDt"}, p_years
+    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 표 추출, 검증 규칙, 정기공시 판별/병합")
 
 
 def main():
@@ -887,7 +1273,11 @@ def main():
     disc = collect_disclosures()
     (DATA / "disclosures.json").write_text(
         json.dumps(disc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"최근 공시 {disc['count']}건 (페이지 {disc['pagesFetched']}/{disc['totalPages']})")
+    print(f"최근 공시 {disc['count']}건 (페이지 {disc['pagesFetched']}/{disc['totalPages']}), "
+          f"{disc['keepDays']}일 보관 {disc['archiveCount']}건 {disc['archiveMonths']}")
+    periodic = collect_periodic()
+    print(f"정기공시 3년 보관 {periodic['count']}건 {periodic['years']} "
+          f"(페이지 {periodic['pagesFetched']})")
 
 
 if __name__ == "__main__":
