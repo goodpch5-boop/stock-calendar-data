@@ -25,8 +25,9 @@
 
 공모 일정(체크 17번):
   estkRs 표가 비면 기간을 넓혀 한 번 더 확인하고, 그래도 없으면
-  증권신고서 원본(document.xml)에서 '청약기일/납입기일' 표기 옆 날짜만
-  엄격히 추출한다. 확신이 없으면 일정에 넣지 않고 진단에만 남긴다.
+  증권신고서 원본(document.xml) 표를 셀 단위로 파싱해 일반청약자
+  청약기일과 납입기일을 라벨-값 대응으로 읽는다. 청약 기간이 달력 5일을 넘거나
+  납입일이 청약 종료일 이전이면 버리고 진단에만 남긴다.
 
 공시 전부(체크 27번):
   list.json으로 최근 공시를 받아 종목코드 있는 것만 disclosures.json에
@@ -130,6 +131,11 @@ def ipo_events_from_estk(corp_name, rows, today, diag=None):
         rcept = r.get("rcept_no", "")
         sbd = parse_dates(r.get("sbd", ""))
         pymd = parse_dates(r.get("pymd", ""))
+        sbd, pymd, problems = validate_ipo_dates(sbd, pymd)
+        if problems and diag is not None:
+            for problem in problems:
+                diag.append({"corpName": name, "rceptNo": rcept,
+                             "reason": f"검증 실패: {problem}"})
         if diag is not None:
             if not sbd and not pymd:
                 reason = "날짜 파싱 실패 또는 날짜 없음"
@@ -316,87 +322,225 @@ def collect_stocks():
 
 
 
-# ---------- 체크 17번: 증권신고서 원본에서 청약일/납입일 추출 ----------
+# ---------- 체크 17번: 증권신고서 원본 표에서 청약일/납입일 추출 ----------
+#
+# 2026-12-30 실수집에서 태그 제거 텍스트 추출이 틀린 날짜를 만들었다.
+# 표를 펼치면 라벨이 먼저, 값이 뒤에 나와 옆 칸 값을 집기 때문이다.
+# 그래서 document.xml의 TABLE/TR/TD 구조를 셀 단위로 파싱해
+# 라벨 셀과 값 셀의 대응으로만 읽고, 검증 규칙을 어기면 버린다.
 
-# '청약기일' 같은 표기 바로 뒤(같은 표 행 안)에 있는 날짜만 인정한다.
-# 표기 없이 날짜만 있으면 다른 일정일 수 있어 넣지 않는다.
-IPO_LABELS = {"sbd": ("청약기일", "청약기간", "청약일"),
-              "pymd": ("납입기일", "납입일")}
+IPO_KNOWN_LABELS = ("청약기일", "청약기간", "납입기일", "청약공고일",
+                    "배정공고일", "배정기준일", "상장예정일", "환불일")
+IPO_INVESTORS = ("우리사주조합", "기관투자자", "일반청약자", "구주주")
 
 
-def extract_ipo_dates_from_text(text):
-    """원본 텍스트에서 청약/납입 날짜 추출. 확신 없으면 빈 값.
-    반환: {"sbd": [...], "pymd": [...], "evidence": {키: 표기 주변 원문}}"""
-    flat = re.sub(r"\s+", " ", text or "")
-    out = {"sbd": [], "pymd": [], "evidence": {}}
-    for key, labels in IPO_LABELS.items():
-        for label in labels:
-            for m in re.finditer(re.escape(label), flat):
-                window = flat[m.end():m.end() + 80]
-                # 다음 표기(다른 항목)가 나오면 그 앞까지만 본다
-                cut = re.search(r"[가-힣]{2,}(기일|기간|일자|예정일)\s*[:：]?", window)
-                if cut:
-                    window = window[:cut.start()]
-                dates = parse_dates(window)
+def _norm(text):
+    return re.sub(r"\s+", " ", text or "").strip()
+
+
+def _local(tag):
+    return tag.rsplit("}", 1)[-1].upper()
+
+
+def extract_tables(xml_text):
+    """document.xml에서 표 목록 추출. 표 = 행 목록, 행 = 셀 텍스트 목록.
+    XML 파싱이 안 되면 정규식으로 TR/TD를 긁는다."""
+    tables = []
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        root = None
+    if root is not None:
+        for table in root.iter():
+            if _local(table.tag) != "TABLE":
+                continue
+            rows = []
+            for tr in table.iter():
+                if _local(tr.tag) != "TR":
+                    continue
+                cells = [_norm(" ".join(c.itertext())) for c in tr
+                         if _local(c.tag) in ("TD", "TH")]
+                if any(cells):
+                    rows.append(cells)
+            if rows:
+                tables.append(rows)
+        if tables:
+            return tables
+    # 정규식 폴백: 표 경계는 무시하고 행 단위로만 모은다
+    rows = []
+    for tr in re.findall(r"<TR\b[^>]*>(.*?)</TR>", xml_text, re.I | re.S):
+        cells = [_norm(re.sub(r"<[^>]+>", " ", c)) for c in
+                 re.findall(r"<T[DH]\b[^>]*>(.*?)(?=</T[DH]>|<T[DH]\b|$)",
+                            tr, re.I | re.S)]
+        if any(cells):
+            rows.append(cells)
+    return [rows] if rows else []
+
+
+def date_groups(text):
+    """'2027.01.25 ~ 2027.01.26 2027.01.28' -> [[25,26],[28]] 날짜 그룹."""
+    tokens = [(m.start(), m.end(), date(int(m.group(1)), int(m.group(2)),
+                                         int(m.group(3))).isoformat())
+              for m in DATE_RE.finditer(text or "")
+              if _valid_date(m)]
+    groups = []
+    for i, (st, en, d) in enumerate(tokens):
+        if i and groups and "~" in text[tokens[i - 1][1]:st] \
+                and len(groups[-1]) == 1:
+            groups[-1].append(d)
+        else:
+            groups.append([d])
+    return groups
+
+
+def _valid_date(m):
+    try:
+        date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        return True
+    except ValueError:
+        return False
+
+
+def validate_ipo_dates(sbd, pymd):
+    """검증 규칙. 어긴 부분은 버리고 사유를 남긴다.
+    - 청약 기간은 달력으로 최대 5일(보통 2영업일, 주말 포함해도 그 안)
+    - 납입일은 청약 종료일 이후"""
+    problems = []
+    if sbd:
+        span = (date.fromisoformat(sbd[-1]) - date.fromisoformat(sbd[0])).days
+        if span < 0 or span > 4:
+            problems.append(f"청약 기간 {span}일로 비정상({sbd[0]}~{sbd[-1]})이라 버림")
+            sbd = []
+    if pymd and sbd and pymd[0] <= sbd[-1]:
+        problems.append(f"납입일 {pymd[0]}이 청약 종료일 {sbd[-1]} 이후가 아니라 버림")
+        pymd = []
+    return sbd, pymd, problems
+
+
+def extract_ipo_dates_from_tables(tables):
+    """표 셀 대응으로 일반청약자 청약기일과 납입기일 추출.
+    반환: {"sbd": [...], "pymd": [...], "evidence": {...}, "problems": [...]}"""
+    out = {"sbd": [], "pymd": [], "evidence": {}, "problems": []}
+    rows_all = [row for table in tables for row in table]
+
+    # 1) 일반청약자 행: 같은 행의 날짜가 일반청약 기간이다
+    for row in rows_all:
+        joined = " ".join(row)
+        if "일반청약자" in joined:
+            after = joined.split("일반청약자", 1)[1]
+            dates = parse_dates(after)
+            if dates:
+                out["sbd"] = dates[:2]
+                out["evidence"]["sbd"] = joined[:80]
+                break
+
+    # 2) 라벨 셀/값 셀 대응 (한 셀에 라벨이 쌓이고 옆 셀에 값이 쌓인 형태,
+    #    또는 라벨 한 개 + 값 셀 형태)
+    for row in rows_all:
+        for i in range(len(row) - 1):
+            label_cell, value_cell = row[i], row[i + 1]
+            labels = [lb for lb in IPO_KNOWN_LABELS if lb in label_cell]
+            labels.sort(key=lambda lb: label_cell.index(lb))
+            groups = date_groups(value_cell)
+            if not labels or not groups:
+                continue
+            # 투자자 구분이 쌓인 청약기일 셀: 일반청약자 순서의 그룹을 집는다
+            investors = [iv for iv in IPO_INVESTORS if iv in label_cell]
+            investors.sort(key=lambda iv: label_cell.index(iv))
+            if not out["sbd"] and "일반청약자" in investors \
+                    and len(groups) >= len(investors):
+                out["sbd"] = groups[investors.index("일반청약자")][:2]
+                out["evidence"]["sbd"] = (label_cell + " | " + value_cell)[:80]
+                continue
+            if len(labels) >= 2 and len(groups) >= 2:
+                for lb, grp in zip(labels, groups):
+                    if lb.startswith("청약기") or lb == "청약기간":
+                        if not out["sbd"] and "우리사주" not in label_cell:
+                            out["sbd"] = grp[:2]
+                            out["evidence"]["sbd"] = (label_cell + " | " + value_cell)[:80]
+                    elif lb.startswith("납입") and not out["pymd"]:
+                        out["pymd"] = grp[:1]
+                        out["evidence"]["pymd"] = (label_cell + " | " + value_cell)[:80]
+            elif len(labels) == 1:
+                lb = labels[0]
+                if lb.startswith("납입") and not out["pymd"]:
+                    out["pymd"] = groups[0][:1]
+                    out["evidence"]["pymd"] = (label_cell + " | " + value_cell)[:80]
+                elif (lb.startswith("청약기") or lb == "청약기간") \
+                        and not out["sbd"] \
+                        and not any(iv in label_cell for iv in
+                                    ("우리사주", "기관투자자", "구주주")):
+                    out["sbd"] = groups[0][:2]
+                    out["evidence"]["sbd"] = (label_cell + " | " + value_cell)[:80]
+
+    # 3) 머리행 라벨 / 다음 행 값 열 대응
+    for table in tables:
+        for r in range(len(table) - 1):
+            header, values = table[r], table[r + 1]
+            for c, cell in enumerate(header):
+                if c >= len(values):
+                    break
+                dates = parse_dates(values[c])
                 if not dates:
                     continue
-                # 청약 기간이 14일을 넘으면 다른 날짜를 잘못 읽은 것으로 본다
-                if key == "sbd" and len(dates) > 1:
-                    d0 = date.fromisoformat(dates[0])
-                    d1 = date.fromisoformat(dates[-1])
-                    if not (0 <= (d1 - d0).days <= 14):
-                        continue
-                out[key] = dates[:2] if key == "sbd" else dates[:1]
-                out["evidence"][key] = (label + window[:60]).strip()
-                break
-            if out[key]:
-                break
+                if cell.startswith("납입") and not out["pymd"] \
+                        and len(cell) <= 6:
+                    out["pymd"] = dates[:1]
+                    out["evidence"]["pymd"] = (cell + " | " + values[c])[:80]
+                elif cell in ("청약기일", "청약기간") and not out["sbd"]:
+                    out["sbd"] = dates[:2]
+                    out["evidence"]["sbd"] = (cell + " | " + values[c])[:80]
+
+    out["sbd"], out["pymd"], problems = validate_ipo_dates(out["sbd"], out["pymd"])
+    out["problems"] = problems
     return out
 
 
-def fetch_document_text(rcept_no):
-    """document.xml 원본 ZIP을 받아 태그를 벗긴 텍스트로."""
+def fetch_document_tables(rcept_no):
+    """document.xml 원본 ZIP을 받아 표 구조로."""
     with fetch("document.xml", {"rcept_no": rcept_no}) as resp:
         body = read_body(resp)
     zf = zipfile.ZipFile(io.BytesIO(body))
-    parts = []
+    tables = []
     for name in zf.namelist():
         raw = zf.read(name)
         for enc in ("utf-8", "euc-kr"):
             try:
-                parts.append(raw.decode(enc))
+                tables += extract_tables(raw.decode(enc))
                 break
             except UnicodeDecodeError:
                 continue
-    text = "\n".join(parts)
-    text = re.sub(r"<[^>]+>", " ", text)
-    return text
+    return tables
 
 
 def ipo_events_from_document(filing, today, diag):
-    """estkRs가 빈 신고서 1건의 원본에서 일정 추출 시도."""
+    """estkRs가 빈 신고서 1건의 원본 표에서 일정 추출 시도."""
     name = filing.get("corp_name", "")
     rcept = filing.get("rcept_no", "")
     try:
-        text = fetch_document_text(rcept)
+        tables = fetch_document_tables(rcept)
     except Exception as e:  # 원본 다운로드 실패는 진단에만 남긴다
         diag.append({"corpName": name, "rceptNo": rcept,
                      "reason": f"원본 다운로드 실패: {type(e).__name__}"})
         return []
-    got = extract_ipo_dates_from_text(text)
+    got = extract_ipo_dates_from_tables(tables)
+    for problem in got["problems"]:
+        diag.append({"corpName": name, "rceptNo": rcept,
+                     "reason": f"원본 추출 검증 실패: {problem}",
+                     "evidence": got["evidence"]})
     if not got["sbd"] and not got["pymd"]:
         diag.append({"corpName": name, "rceptNo": rcept,
-                     "reason": "원본에서 청약기일/납입기일 표기 옆 날짜를 못 찾음"})
+                     "reason": "원본 표에서 일반청약자 청약기일/납입기일을 못 찾음"})
         return []
     rows = [{"corp_code": filing.get("corp_code", ""), "corp_name": name,
              "rcept_no": rcept,
              "sbd": " ~ ".join(got["sbd"]), "pymd": " ".join(got["pymd"])}]
     events = ipo_events_from_estk(name, rows, today, diag)
     for e in events:
-        e["source"] = "OPEN DART 증권신고서 원본(document.xml) 추출"
+        e["source"] = "OPEN DART 증권신고서 원본(document.xml) 표 추출"
     if events:
         diag.append({"corpName": name, "rceptNo": rcept,
-                     "reason": "원본 추출로 일정 생성",
+                     "reason": "원본 표 추출로 일정 생성",
                      "evidence": got["evidence"]})
     return events
 
@@ -539,17 +683,41 @@ def self_test():
     rows, total = parse_krx_listed({"response": {"body": {
         "items": {"item": {"srtnCd": "005930"}}, "totalCount": 1}}})
     assert rows == [{"srtnCd": "005930"}] and total == 1
-    # 원본 텍스트 추출: 표기 옆 날짜만 인정
-    txt = ("공모개요 청약기일 2027년 01월 25일 ~ 2027년 01월 26일 "
-           "납입기일 2027년 01월 28일 상장예정일 2027년 02월 05일")
-    got = extract_ipo_dates_from_text(txt)
-    assert got["sbd"] == ["2027-01-25", "2027-01-26"], got
-    assert got["pymd"] == ["2027-01-28"], got
-    assert extract_ipo_dates_from_text("날짜만 2027년 01월 25일 있음")["sbd"] == []
-    far = extract_ipo_dates_from_text(
-        "청약기일 2027년 01월 05일 ~ 2027년 03월 05일")
-    assert far["sbd"] == [], far  # 기간이 너무 길면 버림
-    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 추출")
+    # 원본 표 추출: 범한메카텍 형태 (투자자별 행 + 라벨/값 쌓인 셀)
+    tables = [
+        [["청약기일", "우리사주조합", "개시일", "2027년 01월 25일 (월)",
+          "종료일", "2027년 01월 25일 (월)"],
+         ["", "기관투자자", "개시일", "2027년 01월 25일 (월)",
+          "종료일", "2027년 01월 25일 (월)"],
+         ["", "일반청약자", "개시일", "2027년 01월 25일 (월)",
+          "종료일", "2027년 01월 26일 (화)"]],
+        [["청약기일 납입기일 청약공고일 배정공고일 배정기준일",
+          "2027.01.25 ~ 2027.01.26 2027.01.28 2027.01.28 2027.01.27"]],
+    ]
+    got = extract_ipo_dates_from_tables(tables)
+    assert got["sbd"] == ["2027-01-25", "2027-01-26"], got  # 일반청약자 기준
+    assert got["pymd"] == ["2027-01-28"], got  # 옆 칸(청약기간)을 집지 않음
+    # 머리행/값행 열 대응
+    got2 = extract_ipo_dates_from_tables(
+        [[["납입기일", "청약공고일", "배정공고일"],
+          ["2027-01-28", "2027-01-25", "2027-01-28"]]])
+    assert got2["pymd"] == ["2027-01-28"], got2
+    # XML 표 파싱
+    xml = ("<DOCUMENT><TABLE><TR><TD>납입기일</TD><TD>2027년 01월 28일</TD></TR>"
+           "</TABLE></DOCUMENT>")
+    got3 = extract_ipo_dates_from_tables(extract_tables(xml))
+    assert got3["pymd"] == ["2027-01-28"], got3
+    # 검증: 아이텍 형태 납입일이 청약보다 앞이면 납입만 버림
+    sbd, pymd, probs = validate_ipo_dates(
+        ["2027-03-15", "2027-03-16"], ["2027-03-09"])
+    assert sbd and pymd == [] and probs, (sbd, pymd, probs)
+    # 검증: 한솔아이원스 형태 6일 청약은 버림
+    sbd, pymd, probs = validate_ipo_dates(
+        ["2027-01-21", "2027-01-26"], ["2027-01-28"])
+    assert sbd == [] and probs, (sbd, probs)
+    # 표기 없는 날짜만 있으면 아무것도 안 집음
+    assert extract_ipo_dates_from_tables([[["2027년 01월 25일"]]])["sbd"] == []
+    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 표 추출, 검증 규칙")
 
 
 def main():
