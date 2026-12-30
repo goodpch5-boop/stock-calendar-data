@@ -1,266 +1,2024 @@
 {
- "source": "OPEN DART list.json + estkRs.json",
+ "source": "OPEN DART list.json + estkRs.json + document.xml",
  "collectedAt": "2026-12-30",
  "lookbackDays": 90,
  "filingsChecked": 62,
- "events": [],
+ "events": [
+  {
+   "id": "ipo-sub-20261202000422",
+   "date": "2027-01-11",
+   "endDate": "2027-01-12",
+   "timeKst": "청약 기간",
+   "category": "공모",
+   "confirmed": true,
+   "title": "비엔케이제4호기업인수목적 공모 청약",
+   "importance": 3,
+   "industries": [],
+   "marketWide": false,
+   "issue": "공모 청약 경쟁률과 기관 수요예측 결과가 상장 초기 수급에 영향을 줄 수 있습니다.",
+   "earnings": "조달 자금의 사용 계획이 중장기 실적 변수입니다. 증권신고서의 자금 사용 목적을 확인하세요.",
+   "checks": [
+    "공모가 확정 여부",
+    "기관 수요예측 경쟁률",
+    "의무보유확약 비율",
+    "청약 경쟁률"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261202000422",
+   "stocksDirect": [
+    "비엔케이제4호기업인수목적"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "02057525",
+   "rceptNo": "20261202000422"
+  },
+  {
+   "id": "ipo-pay-20261202000422",
+   "date": "2027-01-11",
+   "timeKst": "납입일",
+   "category": "공모",
+   "confirmed": true,
+   "title": "비엔케이제4호기업인수목적 공모 납입일",
+   "importance": 2,
+   "industries": [],
+   "marketWide": false,
+   "issue": "납입 후 상장일이 확정되며, 상장일 수급 변동성이 커질 수 있습니다.",
+   "earnings": "납입 자체의 실적 영향은 없습니다.",
+   "checks": [
+    "상장 예정일 공지",
+    "환불일"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261202000422",
+   "stocksDirect": [
+    "비엔케이제4호기업인수목적"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "02057525",
+   "rceptNo": "20261202000422"
+  },
+  {
+   "id": "ipo-sub-20261215000498",
+   "date": "2027-01-13",
+   "endDate": "2027-01-13",
+   "timeKst": "청약 기간",
+   "category": "공모",
+   "confirmed": true,
+   "title": "제이앤티지 공모 청약",
+   "importance": 3,
+   "industries": [],
+   "marketWide": false,
+   "issue": "공모 청약 경쟁률과 기관 수요예측 결과가 상장 초기 수급에 영향을 줄 수 있습니다.",
+   "earnings": "조달 자금의 사용 계획이 중장기 실적 변수입니다. 증권신고서의 자금 사용 목적을 확인하세요.",
+   "checks": [
+    "공모가 확정 여부",
+    "기관 수요예측 경쟁률",
+    "의무보유확약 비율",
+    "청약 경쟁률"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261215000498",
+   "stocksDirect": [
+    "제이앤티지"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01403198",
+   "rceptNo": "20261215000498"
+  },
+  {
+   "id": "ipo-pay-20261215000498",
+   "date": "2027-01-13",
+   "timeKst": "납입일",
+   "category": "공모",
+   "confirmed": true,
+   "title": "제이앤티지 공모 납입일",
+   "importance": 2,
+   "industries": [],
+   "marketWide": false,
+   "issue": "납입 후 상장일이 확정되며, 상장일 수급 변동성이 커질 수 있습니다.",
+   "earnings": "납입 자체의 실적 영향은 없습니다.",
+   "checks": [
+    "상장 예정일 공지",
+    "환불일"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261215000498",
+   "stocksDirect": [
+    "제이앤티지"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01403198",
+   "rceptNo": "20261215000498"
+  },
+  {
+   "id": "ipo-sub-20261221000229",
+   "date": "2027-01-19",
+   "endDate": "2027-01-19",
+   "timeKst": "청약 기간",
+   "category": "공모",
+   "confirmed": true,
+   "title": "이나인페이 공모 청약",
+   "importance": 3,
+   "industries": [],
+   "marketWide": false,
+   "issue": "공모 청약 경쟁률과 기관 수요예측 결과가 상장 초기 수급에 영향을 줄 수 있습니다.",
+   "earnings": "조달 자금의 사용 계획이 중장기 실적 변수입니다. 증권신고서의 자금 사용 목적을 확인하세요.",
+   "checks": [
+    "공모가 확정 여부",
+    "기관 수요예측 경쟁률",
+    "의무보유확약 비율",
+    "청약 경쟁률"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261221000229",
+   "stocksDirect": [
+    "이나인페이"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01044092",
+   "rceptNo": "20261221000229"
+  },
+  {
+   "id": "ipo-pay-20261221000229",
+   "date": "2027-01-19",
+   "timeKst": "납입일",
+   "category": "공모",
+   "confirmed": true,
+   "title": "이나인페이 공모 납입일",
+   "importance": 2,
+   "industries": [],
+   "marketWide": false,
+   "issue": "납입 후 상장일이 확정되며, 상장일 수급 변동성이 커질 수 있습니다.",
+   "earnings": "납입 자체의 실적 영향은 없습니다.",
+   "checks": [
+    "상장 예정일 공지",
+    "환불일"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261221000229",
+   "stocksDirect": [
+    "이나인페이"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01044092",
+   "rceptNo": "20261221000229"
+  },
+  {
+   "id": "ipo-sub-20261223000712",
+   "date": "2027-01-21",
+   "endDate": "2027-01-22",
+   "timeKst": "청약 기간",
+   "category": "공모",
+   "confirmed": true,
+   "title": "비앤비코리아 공모 청약",
+   "importance": 3,
+   "industries": [],
+   "marketWide": false,
+   "issue": "공모 청약 경쟁률과 기관 수요예측 결과가 상장 초기 수급에 영향을 줄 수 있습니다.",
+   "earnings": "조달 자금의 사용 계획이 중장기 실적 변수입니다. 증권신고서의 자금 사용 목적을 확인하세요.",
+   "checks": [
+    "공모가 확정 여부",
+    "기관 수요예측 경쟁률",
+    "의무보유확약 비율",
+    "청약 경쟁률"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261223000712",
+   "stocksDirect": [
+    "비앤비코리아"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01076240",
+   "rceptNo": "20261223000712"
+  },
+  {
+   "id": "ipo-pay-20261223000712",
+   "date": "2027-01-21",
+   "timeKst": "납입일",
+   "category": "공모",
+   "confirmed": true,
+   "title": "비앤비코리아 공모 납입일",
+   "importance": 2,
+   "industries": [],
+   "marketWide": false,
+   "issue": "납입 후 상장일이 확정되며, 상장일 수급 변동성이 커질 수 있습니다.",
+   "earnings": "납입 자체의 실적 영향은 없습니다.",
+   "checks": [
+    "상장 예정일 공지",
+    "환불일"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261223000712",
+   "stocksDirect": [
+    "비앤비코리아"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01076240",
+   "rceptNo": "20261223000712"
+  },
+  {
+   "id": "ipo-sub-20261216000154",
+   "date": "2027-01-21",
+   "endDate": "2027-01-22",
+   "timeKst": "청약 기간",
+   "category": "공모",
+   "confirmed": true,
+   "title": "씨아이에스케미칼 공모 청약",
+   "importance": 3,
+   "industries": [],
+   "marketWide": false,
+   "issue": "공모 청약 경쟁률과 기관 수요예측 결과가 상장 초기 수급에 영향을 줄 수 있습니다.",
+   "earnings": "조달 자금의 사용 계획이 중장기 실적 변수입니다. 증권신고서의 자금 사용 목적을 확인하세요.",
+   "checks": [
+    "공모가 확정 여부",
+    "기관 수요예측 경쟁률",
+    "의무보유확약 비율",
+    "청약 경쟁률"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261216000154",
+   "stocksDirect": [
+    "씨아이에스케미칼"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01077540",
+   "rceptNo": "20261216000154"
+  },
+  {
+   "id": "ipo-pay-20261216000154",
+   "date": "2027-01-21",
+   "timeKst": "납입일",
+   "category": "공모",
+   "confirmed": true,
+   "title": "씨아이에스케미칼 공모 납입일",
+   "importance": 2,
+   "industries": [],
+   "marketWide": false,
+   "issue": "납입 후 상장일이 확정되며, 상장일 수급 변동성이 커질 수 있습니다.",
+   "earnings": "납입 자체의 실적 영향은 없습니다.",
+   "checks": [
+    "상장 예정일 공지",
+    "환불일"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261216000154",
+   "stocksDirect": [
+    "씨아이에스케미칼"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01077540",
+   "rceptNo": "20261216000154"
+  },
+  {
+   "id": "ipo-sub-20261210000321",
+   "date": "2027-01-21",
+   "endDate": "2027-01-26",
+   "timeKst": "청약 기간",
+   "category": "공모",
+   "confirmed": true,
+   "title": "한솔아이원스 공모 청약",
+   "importance": 3,
+   "industries": [],
+   "marketWide": false,
+   "issue": "공모 청약 경쟁률과 기관 수요예측 결과가 상장 초기 수급에 영향을 줄 수 있습니다.",
+   "earnings": "조달 자금의 사용 계획이 중장기 실적 변수입니다. 증권신고서의 자금 사용 목적을 확인하세요.",
+   "checks": [
+    "공모가 확정 여부",
+    "기관 수요예측 경쟁률",
+    "의무보유확약 비율",
+    "청약 경쟁률"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261210000321",
+   "stocksDirect": [
+    "한솔아이원스"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "00625942",
+   "rceptNo": "20261210000321"
+  },
+  {
+   "id": "ipo-pay-20261210000321",
+   "date": "2027-01-21",
+   "timeKst": "납입일",
+   "category": "공모",
+   "confirmed": true,
+   "title": "한솔아이원스 공모 납입일",
+   "importance": 2,
+   "industries": [],
+   "marketWide": false,
+   "issue": "납입 후 상장일이 확정되며, 상장일 수급 변동성이 커질 수 있습니다.",
+   "earnings": "납입 자체의 실적 영향은 없습니다.",
+   "checks": [
+    "상장 예정일 공지",
+    "환불일"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261210000321",
+   "stocksDirect": [
+    "한솔아이원스"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "00625942",
+   "rceptNo": "20261210000321"
+  },
+  {
+   "id": "ipo-sub-20261228000244",
+   "date": "2027-01-25",
+   "endDate": "2027-01-25",
+   "timeKst": "청약 기간",
+   "category": "공모",
+   "confirmed": true,
+   "title": "범한메카텍 공모 청약",
+   "importance": 3,
+   "industries": [],
+   "marketWide": false,
+   "issue": "공모 청약 경쟁률과 기관 수요예측 결과가 상장 초기 수급에 영향을 줄 수 있습니다.",
+   "earnings": "조달 자금의 사용 계획이 중장기 실적 변수입니다. 증권신고서의 자금 사용 목적을 확인하세요.",
+   "checks": [
+    "공모가 확정 여부",
+    "기관 수요예측 경쟁률",
+    "의무보유확약 비율",
+    "청약 경쟁률"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261228000244",
+   "stocksDirect": [
+    "범한메카텍"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01182790",
+   "rceptNo": "20261228000244"
+  },
+  {
+   "id": "ipo-pay-20261228000244",
+   "date": "2027-01-25",
+   "timeKst": "납입일",
+   "category": "공모",
+   "confirmed": true,
+   "title": "범한메카텍 공모 납입일",
+   "importance": 2,
+   "industries": [],
+   "marketWide": false,
+   "issue": "납입 후 상장일이 확정되며, 상장일 수급 변동성이 커질 수 있습니다.",
+   "earnings": "납입 자체의 실적 영향은 없습니다.",
+   "checks": [
+    "상장 예정일 공지",
+    "환불일"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261228000244",
+   "stocksDirect": [
+    "범한메카텍"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01182790",
+   "rceptNo": "20261228000244"
+  },
+  {
+   "id": "ipo-sub-20261221000270",
+   "date": "2027-02-02",
+   "endDate": "2027-02-03",
+   "timeKst": "청약 기간",
+   "category": "공모",
+   "confirmed": true,
+   "title": "바이다 공모 청약",
+   "importance": 3,
+   "industries": [],
+   "marketWide": false,
+   "issue": "공모 청약 경쟁률과 기관 수요예측 결과가 상장 초기 수급에 영향을 줄 수 있습니다.",
+   "earnings": "조달 자금의 사용 계획이 중장기 실적 변수입니다. 증권신고서의 자금 사용 목적을 확인하세요.",
+   "checks": [
+    "공모가 확정 여부",
+    "기관 수요예측 경쟁률",
+    "의무보유확약 비율",
+    "청약 경쟁률"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261221000270",
+   "stocksDirect": [
+    "바이다"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01625480",
+   "rceptNo": "20261221000270"
+  },
+  {
+   "id": "ipo-pay-20261221000270",
+   "date": "2027-02-02",
+   "timeKst": "납입일",
+   "category": "공모",
+   "confirmed": true,
+   "title": "바이다 공모 납입일",
+   "importance": 2,
+   "industries": [],
+   "marketWide": false,
+   "issue": "납입 후 상장일이 확정되며, 상장일 수급 변동성이 커질 수 있습니다.",
+   "earnings": "납입 자체의 실적 영향은 없습니다.",
+   "checks": [
+    "상장 예정일 공지",
+    "환불일"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261221000270",
+   "stocksDirect": [
+    "바이다"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "01625480",
+   "rceptNo": "20261221000270"
+  },
+  {
+   "id": "ipo-pay-20261221000303",
+   "date": "2027-03-09",
+   "timeKst": "납입일",
+   "category": "공모",
+   "confirmed": true,
+   "title": "아이텍 공모 납입일",
+   "importance": 2,
+   "industries": [],
+   "marketWide": false,
+   "issue": "납입 후 상장일이 확정되며, 상장일 수급 변동성이 커질 수 있습니다.",
+   "earnings": "납입 자체의 실적 영향은 없습니다.",
+   "checks": [
+    "상장 예정일 공지",
+    "환불일"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261221000303",
+   "stocksDirect": [
+    "아이텍"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "00626011",
+   "rceptNo": "20261221000303"
+  },
+  {
+   "id": "ipo-sub-20261221000303",
+   "date": "2027-03-15",
+   "endDate": "2027-03-16",
+   "timeKst": "청약 기간",
+   "category": "공모",
+   "confirmed": true,
+   "title": "아이텍 공모 청약",
+   "importance": 3,
+   "industries": [],
+   "marketWide": false,
+   "issue": "공모 청약 경쟁률과 기관 수요예측 결과가 상장 초기 수급에 영향을 줄 수 있습니다.",
+   "earnings": "조달 자금의 사용 계획이 중장기 실적 변수입니다. 증권신고서의 자금 사용 목적을 확인하세요.",
+   "checks": [
+    "공모가 확정 여부",
+    "기관 수요예측 경쟁률",
+    "의무보유확약 비율",
+    "청약 경쟁률"
+   ],
+   "source": "OPEN DART 증권신고서 원본(document.xml) 추출",
+   "sourceUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261221000303",
+   "stocksDirect": [
+    "아이텍"
+   ],
+   "stocksIndirect": [],
+   "corpCode": "00626011",
+   "rceptNo": "20261221000303"
+  }
+ ],
  "diagnostics": {
   "estkStatusCounts": {
-   "000": 30,
+   "000": 92,
    "013": 32
   },
   "reasonCounts": {
-   "estkRs 행 없음": 30,
-   "estkRs status=013 조회된 데이타가 없습니다.": 32
+   "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)": 30,
+   "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)": 62,
+   "일정 생성": 9,
+   "원본 추출로 일정 생성": 9,
+   "청약·납입 모두 과거": 49,
+   "원본 다운로드 실패: BadZipFile": 2,
+   "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)": 32,
+   "원본에서 청약기일/납입기일 표기 옆 날짜를 못 찾음": 2
   },
   "details": [
    {
     "corpName": "범한메카텍",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261228000244",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "범한메카텍",
+    "rceptNo": "20261228000244",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "범한메카텍",
+    "rceptNo": "20261228000244",
+    "sbdRaw": "2027-01-25 ~ 2027-01-25",
+    "pymdRaw": "2027-01-25",
+    "sbd": [
+     "2027-01-25",
+     "2027-01-25"
+    ],
+    "pymd": [
+     "2027-01-25"
+    ],
+    "reason": "일정 생성"
+   },
+   {
+    "corpName": "범한메카텍",
+    "rceptNo": "20261228000244",
+    "reason": "원본 추출로 일정 생성",
+    "evidence": {
+     "sbd": "청약기일 우리사주조합 개시일 2027년 01월 25일 (월) 종료일 2027년 01월 25일 (월) 기관투자자(고위",
+     "pymd": "납입기일 청약공고일 배정공고일 배정기준일 2027.01.25 ~ 2027.01.26 2027.01.28 2027.0"
+    }
    },
    {
     "corpName": "비앤비코리아",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261223000712",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "비앤비코리아",
+    "rceptNo": "20261223000712",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "비앤비코리아",
+    "rceptNo": "20261223000712",
+    "sbdRaw": "2027-01-21 ~ 2027-01-22",
+    "pymdRaw": "2027-01-21",
+    "sbd": [
+     "2027-01-21",
+     "2027-01-22"
+    ],
+    "pymd": [
+     "2027-01-21"
+    ],
+    "reason": "일정 생성"
+   },
+   {
+    "corpName": "비앤비코리아",
+    "rceptNo": "20261223000712",
+    "reason": "원본 추출로 일정 생성",
+    "evidence": {
+     "sbd": "청약기일주3) 기관투자자 개시일 2027년 01월 21일(목) 종료일 2027년 01월 22일(금) 일반청약자 개시",
+     "pymd": "납입기일 청약공고일 배정공고일 배정기준일 2027.01.21 ~ 2027.01.22 2027.01.26 2027.0"
+    }
    },
    {
     "corpName": "아이텍",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261221000303",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "아이텍",
+    "rceptNo": "20261221000303",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "아이텍",
+    "rceptNo": "20261221000303",
+    "sbdRaw": "2027-03-15 ~ 2027-03-16",
+    "pymdRaw": "2027-03-09",
+    "sbd": [
+     "2027-03-15",
+     "2027-03-16"
+    ],
+    "pymd": [
+     "2027-03-09"
+    ],
+    "reason": "일정 생성"
+   },
+   {
+    "corpName": "아이텍",
+    "rceptNo": "20261221000303",
+    "reason": "원본 추출로 일정 생성",
+    "evidence": {
+     "sbd": "청약기일은 구주주 청약 일정이며, 일반공모 청약은 2027년 03월 15일 ~ 2027년 03월 16일(2영업일간)",
+     "pymd": "납입기일 청약공고일 배정공고일 배정기준일 2027년 03월 09일 ~ 2027년 03월 10일 2027년 03월 1"
+    }
    },
    {
     "corpName": "바이다",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261221000270",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "바이다",
+    "rceptNo": "20261221000270",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "바이다",
+    "rceptNo": "20261221000270",
+    "sbdRaw": "2027-02-02 ~ 2027-02-03",
+    "pymdRaw": "2027-02-02",
+    "sbd": [
+     "2027-02-02",
+     "2027-02-03"
+    ],
+    "pymd": [
+     "2027-02-02"
+    ],
+    "reason": "일정 생성"
+   },
+   {
+    "corpName": "바이다",
+    "rceptNo": "20261221000270",
+    "reason": "원본 추출로 일정 생성",
+    "evidence": {
+     "sbd": "청약기일 기관투자자 개시일 2027년 02월 02일 (화) 종료일 2027년 02월 03일 (수) 일반투자자 개시일",
+     "pymd": "납입기일 청약공고일 배정공고일 배정기준일 2027.02.02 ~ 2027.02.03 2027.02.05 2027.0"
+    }
    },
    {
     "corpName": "이나인페이",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261221000229",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "이나인페이",
+    "rceptNo": "20261221000229",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "이나인페이",
+    "rceptNo": "20261221000229",
+    "sbdRaw": "2027-01-19 ~ 2027-01-19",
+    "pymdRaw": "2027-01-19",
+    "sbd": [
+     "2027-01-19",
+     "2027-01-19"
+    ],
+    "pymd": [
+     "2027-01-19"
+    ],
+    "reason": "일정 생성"
+   },
+   {
+    "corpName": "이나인페이",
+    "rceptNo": "20261221000229",
+    "reason": "원본 추출로 일정 생성",
+    "evidence": {
+     "sbd": "청약기일주3) 우리사주조합 개시일 2027년 01월 19일(화) 종료일 2027년 01월 19일(화) 기관투자자(고",
+     "pymd": "납입기일 청약공고일 배정공고일 배정기준일 2027.01.19 ~ 2027.01.20 2027.01.22 2027.0"
+    }
    },
    {
     "corpName": "피지티",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261216000283",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "피지티",
+    "rceptNo": "20261216000283",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "피지티",
+    "rceptNo": "20261216000283",
+    "sbdRaw": "2026-12-17 ~ 2026-12-18",
+    "pymdRaw": "2026-12-17",
+    "sbd": [
+     "2026-12-17",
+     "2026-12-18"
+    ],
+    "pymd": [
+     "2026-12-17"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "씨아이에스케미칼",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261216000154",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "씨아이에스케미칼",
+    "rceptNo": "20261216000154",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "씨아이에스케미칼",
+    "rceptNo": "20261216000154",
+    "sbdRaw": "2027-01-21 ~ 2027-01-22",
+    "pymdRaw": "2027-01-21",
+    "sbd": [
+     "2027-01-21",
+     "2027-01-22"
+    ],
+    "pymd": [
+     "2027-01-21"
+    ],
+    "reason": "일정 생성"
+   },
+   {
+    "corpName": "씨아이에스케미칼",
+    "rceptNo": "20261216000154",
+    "reason": "원본 추출로 일정 생성",
+    "evidence": {
+     "sbd": "청약기일 기관투자자(고위험고수익투자신탁등, 벤처기업투자신탁 포함) 개시일 2027년 01월 21일(목) 종료일 20",
+     "pymd": "납입기일 청약공고일 배정공고일 배정기준일 2027년 01월 21일 ~ 2027년 01월 22일 2027년 01월 2"
+    }
    },
    {
     "corpName": "제이앤티지",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261215000498",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "제이앤티지",
+    "rceptNo": "20261215000498",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "제이앤티지",
+    "rceptNo": "20261215000498",
+    "sbdRaw": "2027-01-13 ~ 2027-01-13",
+    "pymdRaw": "2027-01-13",
+    "sbd": [
+     "2027-01-13",
+     "2027-01-13"
+    ],
+    "pymd": [
+     "2027-01-13"
+    ],
+    "reason": "일정 생성"
+   },
+   {
+    "corpName": "제이앤티지",
+    "rceptNo": "20261215000498",
+    "reason": "원본 추출로 일정 생성",
+    "evidence": {
+     "sbd": "청약기일에 관한 사항은 다음과 같습니다.- 우리사주조합 청약일 : 2027년 01월 13일 (1일간)- 기관투자자",
+     "pymd": "납입기일 청약공고일 배정공고일 배정기준일 2027.01.13 ~ 2027.01.14 2027.01.18 2027.0"
+    }
    },
    {
     "corpName": "태석광학",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261215000440",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "태석광학",
+    "rceptNo": "20261215000440",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "태석광학",
+    "rceptNo": "20261215000440",
+    "reason": "원본 다운로드 실패: BadZipFile"
    },
    {
     "corpName": "엠디에스코리아",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261211000512",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "엠디에스코리아",
+    "rceptNo": "20261211000512",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "엠디에스코리아",
+    "rceptNo": "20261211000512",
+    "sbdRaw": "2026-12-14 ~ 2026-12-15",
+    "pymdRaw": "2026-12-14",
+    "sbd": [
+     "2026-12-14",
+     "2026-12-15"
+    ],
+    "pymd": [
+     "2026-12-14"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "제논",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261211000401",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "제논",
+    "rceptNo": "20261211000401",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "제논",
+    "rceptNo": "20261211000401",
+    "sbdRaw": "2026-12-14 ~ 2026-12-14",
+    "pymdRaw": "2026-12-17",
+    "sbd": [
+     "2026-12-14",
+     "2026-12-14"
+    ],
+    "pymd": [
+     "2026-12-17"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "데스틴파워",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261210000521",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "데스틴파워",
+    "rceptNo": "20261210000521",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "데스틴파워",
+    "rceptNo": "20261210000521",
+    "sbdRaw": "2026-12-11 ~ 2026-12-14",
+    "pymdRaw": "2026-12-11",
+    "sbd": [
+     "2026-12-11",
+     "2026-12-14"
+    ],
+    "pymd": [
+     "2026-12-11"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "한솔아이원스",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261210000321",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "한솔아이원스",
+    "rceptNo": "20261210000321",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "한솔아이원스",
+    "rceptNo": "20261210000321",
+    "sbdRaw": "2027-01-21 ~ 2027-01-26",
+    "pymdRaw": "2027-01-21",
+    "sbd": [
+     "2027-01-21",
+     "2027-01-26"
+    ],
+    "pymd": [
+     "2027-01-21"
+    ],
+    "reason": "일정 생성"
+   },
+   {
+    "corpName": "한솔아이원스",
+    "rceptNo": "20261210000321",
+    "reason": "원본 추출로 일정 생성",
+    "evidence": {
+     "sbd": "청약기일은 구주주 청약 일정이며, 우리사주조합 청약은 2027년 01월 21일 1일간, 일반공모 청약은 2027년",
+     "pymd": "납입기일 청약공고일 배정공고일 배정기준일 2027년 01월 21일 ~ 2027년 01월 22일 2027년 01월 2"
+    }
    },
    {
     "corpName": "다비오",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261208000291",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "다비오",
+    "rceptNo": "20261208000291",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "다비오",
+    "rceptNo": "20261208000291",
+    "sbdRaw": "2026-12-09 ~ 2026-12-10",
+    "pymdRaw": "2026-12-14",
+    "sbd": [
+     "2026-12-09",
+     "2026-12-10"
+    ],
+    "pymd": [
+     "2026-12-14"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "인터엑스",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261208000137",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "인터엑스",
+    "rceptNo": "20261208000137",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "인터엑스",
+    "rceptNo": "20261208000137",
+    "sbdRaw": "2026-12-09 ~ 2026-12-10",
+    "pymdRaw": "2026-12-09",
+    "sbd": [
+     "2026-12-09",
+     "2026-12-10"
+    ],
+    "pymd": [
+     "2026-12-09"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "대동",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261203000342",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "대동",
+    "rceptNo": "20261203000342",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "대동",
+    "rceptNo": "20261203000342",
+    "reason": "원본 다운로드 실패: BadZipFile"
    },
    {
     "corpName": "비엔케이제4호기업인수목적",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261202000422",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "비엔케이제4호기업인수목적",
+    "rceptNo": "20261202000422",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "비엔케이제4호기업인수목적",
+    "rceptNo": "20261202000422",
+    "sbdRaw": "2027-01-11 ~ 2027-01-12",
+    "pymdRaw": "2027-01-11",
+    "sbd": [
+     "2027-01-11",
+     "2027-01-12"
+    ],
+    "pymd": [
+     "2027-01-11"
+    ],
+    "reason": "일정 생성"
+   },
+   {
+    "corpName": "비엔케이제4호기업인수목적",
+    "rceptNo": "20261202000422",
+    "reason": "원본 추출로 일정 생성",
+    "evidence": {
+     "sbd": "청약기일(주2) 기관투자자 개시일 2027년 1월 11일 종료일 2027년 1월 12일 일반청약자 개시일 2027년",
+     "pymd": "납입기일 청약공고일 배정공고일 배정기준일 2027년 01월 11일 ~ 2027년 01월 12일 2027년 01월 1"
+    }
    },
    {
     "corpName": "엣지파운드리",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261202000358",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "엣지파운드리",
+    "rceptNo": "20261202000358",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "엣지파운드리",
+    "rceptNo": "20261202000358",
+    "sbdRaw": "2026-09-15 ~ 2026-09-16",
+    "pymdRaw": "2026-09-18",
+    "sbd": [
+     "2026-09-15",
+     "2026-09-16"
+    ],
+    "pymd": [
+     "2026-09-18"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "우리투자제1호스팩",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261130001296",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "우리투자제1호스팩",
+    "rceptNo": "20261130001296",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "우리투자제1호스팩",
+    "rceptNo": "20261130001296",
+    "sbdRaw": "2026-12-02 ~ 2026-12-03",
+    "pymdRaw": "2026-12-02",
+    "sbd": [
+     "2026-12-02",
+     "2026-12-03"
+    ],
+    "pymd": [
+     "2026-12-02"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "엔키화이트햇",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261130001191",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "엔키화이트햇",
+    "rceptNo": "20261130001191",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "엔키화이트햇",
+    "rceptNo": "20261130001191",
+    "sbdRaw": "2026-12-01 ~ 2026-12-01",
+    "pymdRaw": "2026-12-01",
+    "sbd": [
+     "2026-12-01",
+     "2026-12-01"
+    ],
+    "pymd": [
+     "2026-12-01"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "마더스제약",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261125000378",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "마더스제약",
+    "rceptNo": "20261125000378",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "마더스제약",
+    "rceptNo": "20261125000378",
+    "sbdRaw": "2026-12-08 ~ 2026-12-09",
+    "pymdRaw": "2026-12-08",
+    "sbd": [
+     "2026-12-08",
+     "2026-12-09"
+    ],
+    "pymd": [
+     "2026-12-08"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "신영스팩12호",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261123000371",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "신영스팩12호",
+    "rceptNo": "20261123000371",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "신영스팩12호",
+    "rceptNo": "20261123000371",
+    "sbdRaw": "2026-11-24 ~ 2026-11-25",
+    "pymdRaw": "2026-11-24",
+    "sbd": [
+     "2026-11-24",
+     "2026-11-25"
+    ],
+    "pymd": [
+     "2026-11-24"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "큐리언트",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261123000305",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "큐리언트",
+    "rceptNo": "20261123000305",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "큐리언트",
+    "rceptNo": "20261123000305",
+    "sbdRaw": "2026-11-20",
+    "pymdRaw": "",
+    "sbd": [
+     "2026-11-20"
+    ],
+    "pymd": [],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "이렘",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261123000256",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "이렘",
+    "rceptNo": "20261123000256",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "이렘",
+    "rceptNo": "20261123000256",
+    "sbdRaw": "2026-04-23",
+    "pymdRaw": "",
+    "sbd": [
+     "2026-04-23"
+    ],
+    "pymd": [],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "유캐스트",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261117000109",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "유캐스트",
+    "rceptNo": "20261117000109",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "유캐스트",
+    "rceptNo": "20261117000109",
+    "sbdRaw": "2026-11-18 ~ 2026-11-19",
+    "pymdRaw": "2026-11-18",
+    "sbd": [
+     "2026-11-18",
+     "2026-11-19"
+    ],
+    "pymd": [
+     "2026-11-18"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "KTE",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261112000690",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "KTE",
+    "rceptNo": "20261112000690",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "KTE",
+    "rceptNo": "20261112000690",
+    "sbdRaw": "2026-12-14 ~ 2026-12-15",
+    "pymdRaw": "2026-12-14",
+    "sbd": [
+     "2026-12-14",
+     "2026-12-15"
+    ],
+    "pymd": [
+     "2026-12-14"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "아델",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261111000327",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "아델",
+    "rceptNo": "20261111000327",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "아델",
+    "rceptNo": "20261111000327",
+    "sbdRaw": "2026-11-23 ~ 2026-11-24",
+    "pymdRaw": "2026-11-23",
+    "sbd": [
+     "2026-11-23",
+     "2026-11-24"
+    ],
+    "pymd": [
+     "2026-11-23"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "엠비디",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261110000253",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "엠비디",
+    "rceptNo": "20261110000253",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "엠비디",
+    "rceptNo": "20261110000253",
+    "sbdRaw": "2026-11-12 ~ 2026-11-13",
+    "pymdRaw": "2026-11-12",
+    "sbd": [
+     "2026-11-12",
+     "2026-11-13"
+    ],
+    "pymd": [
+     "2026-11-12"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "이노보테라퓨틱스",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261109000160",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "이노보테라퓨틱스",
+    "rceptNo": "20261109000160",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "이노보테라퓨틱스",
+    "rceptNo": "20261109000160",
+    "sbdRaw": "2026-12-07 ~ 2026-12-08",
+    "pymdRaw": "2026-12-07",
+    "sbd": [
+     "2026-12-07",
+     "2026-12-08"
+    ],
+    "pymd": [
+     "2026-12-07"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "하나에어로",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261109000163",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "하나에어로",
+    "rceptNo": "20261109000163",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "하나에어로",
+    "rceptNo": "20261109000163",
+    "sbdRaw": "2026-11-10",
+    "pymdRaw": "2026-11-10",
+    "sbd": [
+     "2026-11-10"
+    ],
+    "pymd": [
+     "2026-11-10"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "삼성바이오로직스",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261105000415",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "삼성바이오로직스",
+    "rceptNo": "20261105000415",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "삼성바이오로직스",
+    "rceptNo": "20261105000415",
+    "sbdRaw": "2026-11-12 ~ 2026-11-13",
+    "pymdRaw": "2026-11-09",
+    "sbd": [
+     "2026-11-12",
+     "2026-11-13"
+    ],
+    "pymd": [
+     "2026-11-09"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "에이엘로봇",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261104000314",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "에이엘로봇",
+    "rceptNo": "20261104000314",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "에이엘로봇",
+    "rceptNo": "20261104000314",
+    "sbdRaw": "2026-11-06 ~ 2026-11-09",
+    "pymdRaw": "2026-11-06",
+    "sbd": [
+     "2026-11-06",
+     "2026-11-09"
+    ],
+    "pymd": [
+     "2026-11-06"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "에스에프씨",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261104000099",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "에스에프씨",
+    "rceptNo": "20261104000099",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "에스에프씨",
+    "rceptNo": "20261104000099",
+    "sbdRaw": "2026-11-18 ~ 2026-11-19",
+    "pymdRaw": "2026-11-18",
+    "sbd": [
+     "2026-11-18",
+     "2026-11-19"
+    ],
+    "pymd": [
+     "2026-11-18"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "씨앤엠",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261103000363",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "씨앤엠",
+    "rceptNo": "20261103000363",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "씨앤엠",
+    "rceptNo": "20261103000363",
+    "sbdRaw": "2026-11-12 ~ 2026-11-13",
+    "pymdRaw": "2026-11-12",
+    "sbd": [
+     "2026-11-12",
+     "2026-11-13"
+    ],
+    "pymd": [
+     "2026-11-12"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "영광와이케이엠씨",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261103000312",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "영광와이케이엠씨",
+    "rceptNo": "20261103000312",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "영광와이케이엠씨",
+    "rceptNo": "20261103000312",
+    "sbdRaw": "2026-11-04 ~ 2026-11-04",
+    "pymdRaw": "2026-11-04",
+    "sbd": [
+     "2026-11-04",
+     "2026-11-04"
+    ],
+    "pymd": [
+     "2026-11-04"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "에이엔에이치스트럭쳐",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261103000106",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "에이엔에이치스트럭쳐",
+    "rceptNo": "20261103000106",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "에이엔에이치스트럭쳐",
+    "rceptNo": "20261103000106",
+    "sbdRaw": "2026-11-27 ~ 2026-11-27",
+    "pymdRaw": "2026-11-27",
+    "sbd": [
+     "2026-11-27",
+     "2026-11-27"
+    ],
+    "pymd": [
+     "2026-11-27"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "넥스아이",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261030000467",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "넥스아이",
+    "rceptNo": "20261030000467",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "넥스아이",
+    "rceptNo": "20261030000467",
+    "sbdRaw": "2026-11-03 ~ 2026-11-04",
+    "pymdRaw": "2026-11-03",
+    "sbd": [
+     "2026-11-03",
+     "2026-11-04"
+    ],
+    "pymd": [
+     "2026-11-03"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "바로팜",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261030000396",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "바로팜",
+    "rceptNo": "20261030000396",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "바로팜",
+    "rceptNo": "20261030000396",
+    "sbdRaw": "2026-11-02 ~ 2026-11-03",
+    "pymdRaw": "2026-11-02",
+    "sbd": [
+     "2026-11-02",
+     "2026-11-03"
+    ],
+    "pymd": [
+     "2026-11-02"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "동원파츠",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261030000113",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "동원파츠",
+    "rceptNo": "20261030000113",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "동원파츠",
+    "rceptNo": "20261030000113",
+    "sbdRaw": "2026-11-02 ~ 2026-11-03",
+    "pymdRaw": "2026-11-02",
+    "sbd": [
+     "2026-11-02",
+     "2026-11-03"
+    ],
+    "pymd": [
+     "2026-11-02"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "옵토닉스",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261029000504",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "옵토닉스",
+    "rceptNo": "20261029000504",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "옵토닉스",
+    "rceptNo": "20261029000504",
+    "sbdRaw": "2026-11-05 ~ 2026-11-05",
+    "pymdRaw": "2026-11-10",
+    "sbd": [
+     "2026-11-05",
+     "2026-11-05"
+    ],
+    "pymd": [
+     "2026-11-10"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "상지건설",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261029000422",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "상지건설",
+    "rceptNo": "20261029000422",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "상지건설",
+    "rceptNo": "20261029000422",
+    "reason": "원본에서 청약기일/납입기일 표기 옆 날짜를 못 찾음"
    },
    {
     "corpName": "뷰노",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261028000411",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "뷰노",
+    "rceptNo": "20261028000411",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "뷰노",
+    "rceptNo": "20261028000411",
+    "sbdRaw": "2026-12-23 ~ 2026-12-24",
+    "pymdRaw": "2026-12-18",
+    "sbd": [
+     "2026-12-23",
+     "2026-12-24"
+    ],
+    "pymd": [
+     "2026-12-18"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "케이엠에프",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261027000388",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "케이엠에프",
+    "rceptNo": "20261027000388",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "케이엠에프",
+    "rceptNo": "20261027000388",
+    "sbdRaw": "2026-11-24",
+    "pymdRaw": "2026-11-24",
+    "sbd": [
+     "2026-11-24"
+    ],
+    "pymd": [
+     "2026-11-24"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "아이엠스팩1호",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261022000373",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "아이엠스팩1호",
+    "rceptNo": "20261022000373",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "아이엠스팩1호",
+    "rceptNo": "20261022000373",
+    "sbdRaw": "2026-10-26 ~ 2026-10-27",
+    "pymdRaw": "2026-10-26",
+    "sbd": [
+     "2026-10-26",
+     "2026-10-27"
+    ],
+    "pymd": [
+     "2026-10-26"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "휴림에이텍",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261021000435",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "휴림에이텍",
+    "rceptNo": "20261021000435",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "휴림에이텍",
+    "rceptNo": "20261021000435",
+    "sbdRaw": "2026-12-17",
+    "pymdRaw": "2020-07-31",
+    "sbd": [
+     "2026-12-17"
+    ],
+    "pymd": [
+     "2020-07-31"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "이에스티",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261021000363",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "이에스티",
+    "rceptNo": "20261021000363",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "이에스티",
+    "rceptNo": "20261021000363",
+    "sbdRaw": "2026-10-22 ~ 2026-10-23",
+    "pymdRaw": "2026-10-22",
+    "sbd": [
+     "2026-10-22",
+     "2026-10-23"
+    ],
+    "pymd": [
+     "2026-10-22"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "래블업",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261021000334",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "래블업",
+    "rceptNo": "20261021000334",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "래블업",
+    "rceptNo": "20261021000334",
+    "sbdRaw": "2026-10-22 ~ 2026-10-22",
+    "pymdRaw": "2026-10-22",
+    "sbd": [
+     "2026-10-22",
+     "2026-10-22"
+    ],
+    "pymd": [
+     "2026-10-22"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "영광",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261021000239",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "영광",
+    "rceptNo": "20261021000239",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "영광",
+    "rceptNo": "20261021000239",
+    "sbdRaw": "2026-10-22 ~ 2026-10-23",
+    "pymdRaw": "2026-10-22",
+    "sbd": [
+     "2026-10-22",
+     "2026-10-23"
+    ],
+    "pymd": [
+     "2026-10-22"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "인텔리빅스",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261020000360",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "인텔리빅스",
+    "rceptNo": "20261020000360",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "인텔리빅스",
+    "rceptNo": "20261020000360",
+    "sbdRaw": "2026-10-21 ~ 2026-10-22",
+    "pymdRaw": "2026-10-21",
+    "sbd": [
+     "2026-10-21",
+     "2026-10-22"
+    ],
+    "pymd": [
+     "2026-10-21"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "크리에이츠",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261019000283",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "크리에이츠",
+    "rceptNo": "20261019000283",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "크리에이츠",
+    "rceptNo": "20261019000283",
+    "sbdRaw": "2026-10-20 ~ 2026-10-21",
+    "pymdRaw": "2026-10-20",
+    "sbd": [
+     "2026-10-20",
+     "2026-10-21"
+    ],
+    "pymd": [
+     "2026-10-20"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "한화플러스제6호스팩",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261019000182",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "한화플러스제6호스팩",
+    "rceptNo": "20261019000182",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "한화플러스제6호스팩",
+    "rceptNo": "20261019000182",
+    "sbdRaw": "2026-10-20 ~ 2026-10-21",
+    "pymdRaw": "2026-10-20",
+    "sbd": [
+     "2026-10-20",
+     "2026-10-21"
+    ],
+    "pymd": [
+     "2026-10-20"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "티앤이코리아",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261016000158",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "티앤이코리아",
+    "rceptNo": "20261016000158",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "티앤이코리아",
+    "rceptNo": "20261016000158",
+    "sbdRaw": "2026-10-20 ~ 2026-10-21",
+    "pymdRaw": "2026-10-20",
+    "sbd": [
+     "2026-10-20",
+     "2026-10-21"
+    ],
+    "pymd": [
+     "2026-10-20"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "아이에이",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261015000431",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "아이에이",
+    "rceptNo": "20261015000431",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "아이에이",
+    "rceptNo": "20261015000431",
+    "sbdRaw": "2026-11-09 ~ 2026-11-10",
+    "pymdRaw": "2026-11-12",
+    "sbd": [
+     "2026-11-09",
+     "2026-11-10"
+    ],
+    "pymd": [
+     "2026-11-12"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "에스케이증권제14호기업인수목적",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261014000196",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "에스케이증권제14호기업인수목적",
+    "rceptNo": "20261014000196",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "에스케이증권제14호기업인수목적",
+    "rceptNo": "20261014000196",
+    "sbdRaw": "2026-10-15 ~ 2026-10-16",
+    "pymdRaw": "2026-10-15",
+    "sbd": [
+     "2026-10-15",
+     "2026-10-16"
+    ],
+    "pymd": [
+     "2026-10-15"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "에코프로비엠",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261013000214",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "에코프로비엠",
+    "rceptNo": "20261013000214",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "에코프로비엠",
+    "rceptNo": "20261013000214",
+    "sbdRaw": "2026-10-15 ~ 2026-10-15",
+    "pymdRaw": "2026-10-15",
+    "sbd": [
+     "2026-10-15",
+     "2026-10-15"
+    ],
+    "pymd": [
+     "2026-10-15"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "디티에스",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261012000308",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "디티에스",
+    "rceptNo": "20261012000308",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "디티에스",
+    "rceptNo": "20261012000308",
+    "sbdRaw": "2026-10-13 ~ 2026-10-14",
+    "pymdRaw": "2026-10-13",
+    "sbd": [
+     "2026-10-13",
+     "2026-10-14"
+    ],
+    "pymd": [
+     "2026-10-13"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "엘앤씨바이오",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261012000202",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "엘앤씨바이오",
+    "rceptNo": "20261012000202",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "엘앤씨바이오",
+    "rceptNo": "20261012000202",
+    "sbdRaw": "2026-10-14 ~ 2026-10-15",
+    "pymdRaw": "2026-10-22",
+    "sbd": [
+     "2026-10-14",
+     "2026-10-15"
+    ],
+    "pymd": [
+     "2026-10-22"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "SimwonAmericaCorp.",
-    "reason": "estkRs 행 없음"
+    "rceptNo": "20261012000149",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "SimwonAmericaCorp.",
+    "rceptNo": "20261012000149",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "SimwonAmericaCorp.",
+    "rceptNo": "20261012000149",
+    "sbdRaw": "2026-11-05",
+    "pymdRaw": "2026-11-05",
+    "sbd": [
+     "2026-11-05"
+    ],
+    "pymd": [
+     "2026-11-05"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "엠에스바이오",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261007000327",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "엠에스바이오",
+    "rceptNo": "20261007000327",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "엠에스바이오",
+    "rceptNo": "20261007000327",
+    "sbdRaw": "2026-10-12 ~ 2026-10-12",
+    "pymdRaw": "2026-10-12",
+    "sbd": [
+     "2026-10-12",
+     "2026-10-12"
+    ],
+    "pymd": [
+     "2026-10-12"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "SK디앤디",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261007000009",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "SK디앤디",
+    "rceptNo": "20261007000009",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "SK디앤디",
+    "rceptNo": "20261007000009",
+    "sbdRaw": "2026-10-06",
+    "pymdRaw": "2026-10-12",
+    "sbd": [
+     "2026-10-06"
+    ],
+    "pymd": [
+     "2026-10-12"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "엘리스",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261006000447",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "엘리스",
+    "rceptNo": "20261006000447",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "엘리스",
+    "rceptNo": "20261006000447",
+    "sbdRaw": "2026-10-07 ~ 2026-10-08",
+    "pymdRaw": "2026-10-07",
+    "sbd": [
+     "2026-10-07",
+     "2026-10-08"
+    ],
+    "pymd": [
+     "2026-10-07"
+    ],
+    "reason": "청약·납입 모두 과거"
    },
    {
     "corpName": "진코스텍",
-    "reason": "estkRs status=013 조회된 데이타가 없습니다."
+    "rceptNo": "20261001000586",
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261001~20261230)"
+   },
+   {
+    "corpName": "진코스텍",
+    "rceptNo": "20261001000586",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251230~20261230)"
+   },
+   {
+    "corpName": "진코스텍",
+    "rceptNo": "20261001000586",
+    "reason": "원본에서 청약기일/납입기일 표기 옆 날짜를 못 찾음"
    }
   ]
  }
