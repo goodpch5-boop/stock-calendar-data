@@ -51,11 +51,14 @@
   같은 방식으로 최신 접수번호 행만 사용한다.
 """
 import argparse
+import http.client
 import io
 import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -80,6 +83,39 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise RuntimeError("redirect refused, verify the endpoint")
 
 
+# 2026-12-31 실수집(run #6)이 시간 초과 한 번에 전체가 죽었다.
+# 모든 HTTP 요청은 간격을 늘려가며 재시도하고, 그래도 실패한 구간은
+# 진단에 남긴 채 가능한 만큼만 수집한다(핵심 데이터는 기존 파일 유지).
+HTTP_TIMEOUT = 90  # 초. 원본 ZIP·전 종목 목록처럼 큰 응답도 여유 있게
+HTTP_ATTEMPTS = 4
+HTTP_BACKOFF = (2, 5, 15)  # 재시도 전 대기(초)
+
+
+def _retryable(exc):
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code == 429 or exc.code >= 500
+    return isinstance(exc, (urllib.error.URLError, TimeoutError,
+                            ConnectionError, http.client.HTTPException))
+
+
+def with_retry(fn, attempts=HTTP_ATTEMPTS, backoff=HTTP_BACKOFF,
+               sleep=time.sleep):
+    """fn()을 시간 초과/연결 오류/429/5xx 때 간격을 늘려 재시도한다.
+    마지막 시도까지 실패하면 예외를 그대로 올린다."""
+    for i in range(attempts):
+        try:
+            return fn()
+        except Exception as e:
+            if i == attempts - 1 or not _retryable(e):
+                raise
+            sleep(backoff[min(i, len(backoff) - 1)])
+
+
+def _open(req):
+    return urllib.request.build_opener(NoRedirect()).open(
+        req, timeout=HTTP_TIMEOUT)
+
+
 def fetch(path, params):
     key = os.environ.get("DART_API_KEY", "").strip()
     if key:
@@ -93,14 +129,24 @@ def fetch(path, params):
     else:
         raise RuntimeError("DART_API_KEY 환경변수가 없습니다. 깃허브 시크릿 등록을 확인하세요.")
     req = urllib.request.Request(url, headers={"User-Agent": "stock-calendar-collector/0.1"})
-    return urllib.request.build_opener(NoRedirect()).open(req, timeout=60)
+    return _open(req)
+
+
+def fetch_body(path, params):
+    """응답 본문까지 읽는 것까지 포함해 재시도한다(읽는 중 시간 초과 대비)."""
+    def once():
+        with fetch(path, params) as resp:
+            return read_body(resp)
+    return with_retry(once)
 
 
 def call_json(path, params):
-    with fetch(path, params) as resp:
-        if read_json_response is not None and not os.environ.get("DART_API_KEY"):
-            return read_json_response(resp)
-        return json.loads(resp.read().decode("utf-8"))
+    def once():
+        with fetch(path, params) as resp:
+            if read_json_response is not None and not os.environ.get("DART_API_KEY"):
+                return read_json_response(resp)
+            return json.loads(resp.read().decode("utf-8"))
+    return with_retry(once)
 
 
 def read_body(resp):
@@ -222,8 +268,10 @@ def _krx_page(key, bas_dt, page_no, num_rows=5000):
               "pageNo": page_no, "basDt": bas_dt}
     url = KRX_LISTED_URL + "?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": "stock-calendar-collector/0.2"})
-    with urllib.request.build_opener(NoRedirect()).open(req, timeout=60) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    def once():
+        with _open(req) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    return with_retry(once)
 
 
 def parse_krx_listed(payload):
@@ -245,16 +293,31 @@ def fetch_krx_listed(today=None):
     today = today or date.today()
     for back in range(10):
         bas_dt = (today - timedelta(days=back)).strftime("%Y%m%d")
-        rows, total = parse_krx_listed(_krx_page(key, bas_dt, 1))
+        try:
+            rows, total = parse_krx_listed(_krx_page(key, bas_dt, 1))
+        except Exception as e:
+            # 키가 있는데 연결이 실패한 경우: 대조 없는 목록으로 기존
+            # 정제 목록을 덮으면 상장폐지 종목이 되살아나므로 실패로 올린다.
+            raise RuntimeError(
+                f"KRX상장종목정보 조회 실패({bas_dt}): {type(e).__name__}") from e
         if not rows:
             continue
         page = 2
         while len(rows) < total and page <= 5:
-            more, _ = parse_krx_listed(_krx_page(key, bas_dt, page))
+            try:
+                more, _ = parse_krx_listed(_krx_page(key, bas_dt, page))
+            except Exception as e:
+                raise RuntimeError(
+                    f"KRX상장종목정보 조회 실패({bas_dt} p{page}): "
+                    f"{type(e).__name__}") from e
             if not more:
                 break
             rows += more
             page += 1
+        if len(rows) < total:
+            raise RuntimeError(
+                f"KRX상장종목정보가 {len(rows)}/{total}건만 수집됨: "
+                "불완전한 대조로 기존 목록을 덮지 않음")
         return {"basDt": bas_dt, "rows": rows}, None
     return None, "KRX상장종목정보가 최근 10일 모두 비어 있음: 대조 건너뜀"
 
@@ -313,8 +376,7 @@ def clean_stocks(dart_listed, krx):
 
 
 def collect_stocks():
-    with fetch("corpCode.xml", {}) as resp:
-        body = read_body(resp)
+    body = fetch_body("corpCode.xml", {})
     zf = zipfile.ZipFile(io.BytesIO(body))
     root = ET.fromstring(zf.read(zf.namelist()[0]))
     total, listed = 0, []
@@ -634,8 +696,7 @@ def extract_ipo_dates_from_tables(tables, rcept_dt=None):
 
 def fetch_document_tables(rcept_no):
     """document.xml 원본 ZIP을 받아 표 구조로."""
-    with fetch("document.xml", {"rcept_no": rcept_no}) as resp:
-        body = read_body(resp)
+    body = fetch_body("document.xml", {"rcept_no": rcept_no})
     zf = zipfile.ZipFile(io.BytesIO(body))
     tables = []
     for name in zf.namelist():
@@ -694,16 +755,28 @@ def collect_ipo(days):
     bgn = end - timedelta(days=days)
     fmt = lambda d: d.strftime("%Y%m%d")
     filings, page = [], 1
+    failures = []
     while True:
-        d = call_json("list.json", {"bgn_de": fmt(bgn), "end_de": fmt(end),
-                                    "pblntf_ty": "C", "page_no": page, "page_count": 100})
+        try:
+            d = call_json("list.json", {"bgn_de": fmt(bgn), "end_de": fmt(end),
+                                        "pblntf_ty": "C", "page_no": page,
+                                        "page_count": 100})
+        except Exception as e:
+            failures.append(f"공모 신고서 목록 p{page} 조회 실패: "
+                            f"{type(e).__name__}")
+            break  # 모은 만큼만 진행, 실패는 진단에 남긴다
         if d.get("status") != "000":
-            raise RuntimeError(f"list.json status={d.get('status')} {d.get('message')}")
+            failures.append(f"공모 신고서 목록 p{page} status="
+                            f"{d.get('status')} {d.get('message')}")
+            break
         filings += [x for x in d.get("list", [])
                     if "증권신고서(지분증권)" in x.get("report_nm", "")]
         if page >= int(d.get("total_page", 1)):
             break
         page += 1
+    if failures and not filings:
+        # 아무것도 못 모았으면 빈 일정으로 기존 파일을 덮지 않는다
+        raise RuntimeError("; ".join(failures))
     events, checked, diag = [], 0, []
     status_counts = {}
     doc_budget = 80  # 원본 다운로드 상한 (호출 한도 보호)
@@ -734,8 +807,14 @@ def collect_ipo(days):
         attempts = [(fmt(bgn), fmt(end))]
         got_events = []
         for i, (b, e_) in enumerate(attempts):
-            d = call_json("estkRs.json", {"corp_code": f["corp_code"],
-                                          "bgn_de": b, "end_de": e_})
+            try:
+                d = call_json("estkRs.json", {"corp_code": f["corp_code"],
+                                              "bgn_de": b, "end_de": e_})
+            except Exception as e:
+                diag.append({"corpName": f.get("corp_name", ""),
+                             "rceptNo": f.get("rcept_no", ""),
+                             "reason": f"estkRs 조회 실패: {type(e).__name__}"})
+                break  # 원본 추출로 넘어간다
             status = str(d.get("status"))
             status_counts[status] = status_counts.get(status, 0) + 1
             rows = d.get("list", []) if status == "000" else []
@@ -777,6 +856,7 @@ def collect_ipo(days):
             "filingsChecked": checked, "spacSkipped": spac_skipped,
             "docCacheSize": len(cache), "events": events,
             "diagnostics": {"estkStatusCounts": status_counts,
+                            "failures": failures,
                             "reasonCounts": reason_counts, "details": diag}}
 
 
@@ -833,7 +913,10 @@ def split_disclosures_by_month(rows):
     return months
 
 
-def _fetch_disclosure_rows(bgn, end, max_pages, pblntf_ty=None):
+def _fetch_disclosure_rows(bgn, end, max_pages, pblntf_ty=None,
+                           failures=None):
+    """구간 공시 조회. 한 페이지가 끝내 실패하면 모은 만큼만 반환하고
+    failures에 남긴다(전체 수집이 죽지 않게)."""
     fmt = lambda d: d.strftime("%Y%m%d")
     rows, page, total_page = [], 1, 1
     while page <= min(total_page, max_pages):
@@ -841,9 +924,18 @@ def _fetch_disclosure_rows(bgn, end, max_pages, pblntf_ty=None):
                   "page_no": page, "page_count": 100}
         if pblntf_ty:
             params["pblntf_ty"] = pblntf_ty
-        d = call_json("list.json", params)
+        try:
+            d = call_json("list.json", params)
+        except Exception as e:
+            if failures is not None:
+                failures.append(f"{fmt(bgn)}~{fmt(end)} p{page} 조회 실패: "
+                                f"{type(e).__name__}")
+            break
         if d.get("status") != "000":
-            raise RuntimeError(f"list.json status={d.get('status')} {d.get('message')}")
+            if failures is not None:
+                failures.append(f"{fmt(bgn)}~{fmt(end)} p{page} status="
+                                f"{d.get('status')} {d.get('message')}")
+            break
         total_page = int(d.get("total_page", 1))
         for x in d.get("list", []):
             code = (x.get("stock_code") or "").strip()
@@ -867,17 +959,18 @@ def _fetch_disclosure_rows_chunked(bgn, end, chunk_days=30,
     한 달 공시가 약 12,300건이라 구간당 약 130페이지, 상한 300페이지면
     정기보고서 시즌에도 여유가 있다."""
     rows, pages, total_page, truncated = [], 0, 0, False
+    failures = []
     cur = bgn
     while cur <= end:
         chunk_end = min(end, cur + timedelta(days=chunk_days - 1))
         got, fetched, chunk_total = _fetch_disclosure_rows(
-            cur, chunk_end, max_pages_per_chunk)
+            cur, chunk_end, max_pages_per_chunk, failures=failures)
         rows += got
         pages += fetched
         total_page += chunk_total
         truncated = truncated or chunk_total > max_pages_per_chunk
         cur = chunk_end + timedelta(days=1)
-    return rows, pages, total_page, truncated
+    return rows, pages, total_page, truncated, failures
 
 
 def disclosure_fetch_windows(cutoff, end, last_collected, existing_oldest):
@@ -929,14 +1022,19 @@ def collect_disclosures(keep_days=DISC_KEEP_DAYS):
     last_date = (date.fromisoformat(last_collected)
                  if existing and last_collected else None)
     new_rows, pages, total_page, truncated = [], 0, 0, False
+    failures = []
     for bgn, win_end in disclosure_fetch_windows(
             cutoff, end, last_date, existing_oldest):
-        got, fetched, win_total, win_trunc = _fetch_disclosure_rows_chunked(
-            bgn, win_end)
+        got, fetched, win_total, win_trunc, win_fail = \
+            _fetch_disclosure_rows_chunked(bgn, win_end)
         new_rows += got
         pages += fetched
         total_page += win_total
         truncated = truncated or win_trunc
+        failures += win_fail
+    if failures and not new_rows and not existing:
+        # 아무것도 못 모았으면 빈 아카이브로 기존 파일을 덮지 않는다
+        raise RuntimeError("공시 수집 실패: " + "; ".join(failures[:3]))
     merged = merge_disclosures(existing, new_rows, cutoff_dt)
     months = split_disclosures_by_month(merged)
     DATA.mkdir(exist_ok=True)
@@ -954,11 +1052,15 @@ def collect_disclosures(keep_days=DISC_KEEP_DAYS):
     for p in DATA.glob("disclosures-????-??.json"):
         if p.stem.replace("disclosures-", "") not in months:
             p.unlink()
+    # 실패 구간이 있으면 수집일을 올리지 않아 다음 실행이 다시 시도한다
+    index_collected = (last_collected if failures and last_collected
+                       else end.isoformat())
     (DATA / "disclosures-index.json").write_text(json.dumps(
         {"source": "OPEN DART list.json",
          "attribution": "출처: 금융감독원 전자공시시스템(Open DART)",
-         "collectedAt": end.isoformat(), "keepDays": keep_days,
-         "keepMonths": 12, "months": index_months},
+         "collectedAt": index_collected, "keepDays": keep_days,
+         "keepMonths": 12, "months": index_months,
+         "failures": failures},
         ensure_ascii=False), encoding="utf-8")
     # 최근 7일은 새로 받은 전체 필드 행에서 (기존 형식 유지)
     recent_from = (end - timedelta(days=DISC_RECENT_DAYS)).strftime("%Y%m%d")
@@ -968,7 +1070,8 @@ def collect_disclosures(keep_days=DISC_KEEP_DAYS):
             "attribution": "출처: 금융감독원 전자공시시스템(Open DART)",
             "collectedAt": end.isoformat(), "lookbackDays": DISC_RECENT_DAYS,
             "pagesFetched": pages, "totalPages": total_page,
-            "truncated": truncated, "keepDays": keep_days,
+            "truncated": truncated, "failures": failures,
+            "keepDays": keep_days,
             "archiveMonths": index_months, "archiveCount": len(merged),
             "count": len(recent), "disclosures": recent}
 
@@ -1008,16 +1111,17 @@ def _fetch_periodic_rows(bgn, end):
     """정기공시 유형만 90일 구간으로 나눠 받고 보고서명으로 다시 거른다.
     구간을 나누는 이유는 긴 기간 한 번 조회가 막히거나 페이지 상한에
     걸리는 경우를 피하기 위해서다."""
-    rows, pages = [], 0
+    rows, pages, failures = [], 0, []
     cur = bgn
     while cur <= end:
         chunk_end = min(end, cur + timedelta(days=89))
         got, fetched, _ = _fetch_disclosure_rows(cur, chunk_end, 200,
-                                                 pblntf_ty="A")
+                                                 pblntf_ty="A",
+                                                 failures=failures)
         rows += [r for r in got if is_periodic_report(r["reportName"])]
         pages += fetched
         cur = chunk_end + timedelta(days=1)
-    return rows, pages
+    return rows, pages, failures
 
 
 def collect_periodic(keep_years=PERIODIC_KEEP_YEARS):
@@ -1044,7 +1148,9 @@ def collect_periodic(keep_years=PERIODIC_KEEP_YEARS):
                   - timedelta(days=2))
     else:
         bgn = cutoff  # 첫 백필: 3년 전체
-    new_rows, pages = _fetch_periodic_rows(bgn, end)
+    new_rows, pages, failures = _fetch_periodic_rows(bgn, end)
+    if failures and not new_rows and not existing:
+        raise RuntimeError("정기공시 수집 실패: " + "; ".join(failures[:3]))
     merged = merge_disclosures(existing, new_rows, cutoff_dt)
     years = split_periodic_by_year(merged)
     DATA.mkdir(exist_ok=True)
@@ -1062,14 +1168,17 @@ def collect_periodic(keep_years=PERIODIC_KEEP_YEARS):
     for p in DATA.glob("periodic-????.json"):
         if p.stem.replace("periodic-", "") not in years:
             p.unlink()
+    index_collected = (last_collected if failures and last_collected
+                       else end.isoformat())
     (DATA / "periodic-index.json").write_text(json.dumps(
         {"source": "OPEN DART list.json (정기공시)",
          "attribution": "출처: 금융감독원 전자공시시스템(Open DART)",
-         "collectedAt": end.isoformat(), "keepYears": keep_years,
-         "years": index_years}, ensure_ascii=False), encoding="utf-8")
+         "collectedAt": index_collected, "keepYears": keep_years,
+         "years": index_years, "failures": failures},
+        ensure_ascii=False), encoding="utf-8")
     return {"collectedAt": end.isoformat(), "keepYears": keep_years,
             "pagesFetched": pages, "count": len(merged),
-            "years": index_years}
+            "failures": failures, "years": index_years}
 
 
 def self_test():
@@ -1247,7 +1356,39 @@ def self_test():
     assert list(p_years) == ["2026"] and len(p_years["2026"]) == 2, p_years
     assert set(p_years["2026"][0]) == {"stockCode", "reportName",
                                        "rceptNo", "rceptDt"}, p_years
-    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 표 추출, 검증 규칙, 정기공시 판별/병합")
+    # 재시도: 시간 초과 뒤 성공하면 결과를 돌려주고 대기는 간격이 늘어난다
+    calls, sleeps = {"n": 0}, []
+    def flaky():
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise urllib.error.URLError("timed out")
+        return "ok"
+    assert with_retry(flaky, sleep=sleeps.append) == "ok"
+    assert calls["n"] == 3 and sleeps == [2, 5], (calls, sleeps)
+    # 재시도: 끝내 실패하면 마지막 예외를 올린다 (4회 시도)
+    calls2 = {"n": 0}
+    def always_timeout():
+        calls2["n"] += 1
+        raise TimeoutError("timed out")
+    try:
+        with_retry(always_timeout, sleep=lambda s: None)
+        raise AssertionError("예외가 올라와야 한다")
+    except TimeoutError:
+        assert calls2["n"] == HTTP_ATTEMPTS, calls2
+    # 재시도: 404 같은 클라이언트 오류는 재시도하지 않는다
+    calls3 = {"n": 0}
+    def not_found():
+        calls3["n"] += 1
+        raise urllib.error.HTTPError("u", 404, "nf", None, None)
+    try:
+        with_retry(not_found, sleep=lambda s: None)
+        raise AssertionError("예외가 올라와야 한다")
+    except urllib.error.HTTPError:
+        assert calls3["n"] == 1, calls3
+    # 재시도: 503은 재시도한다
+    assert _retryable(urllib.error.HTTPError("u", 503, "x", None, None))
+    assert not _retryable(urllib.error.HTTPError("u", 400, "x", None, None))
+    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 표 추출, 검증 규칙, 정기공시 판별/병합, 재시도")
 
 
 def main():
@@ -1259,25 +1400,69 @@ def main():
         self_test()
         return
     DATA.mkdir(exist_ok=True)
-    stocks = collect_stocks()
-    (DATA / "stocks.json").write_text(
-        json.dumps(stocks, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"상장사 {stocks['listedCount']}개 (DART {stocks['dartListedCount']}개에서 정제)"
-          f" / 전체 {stocks['totalCorps']}개")
-    for w in stocks.get("warnings", []):
-        print(f"::warning::{w}")
-    ipo = collect_ipo(args.days)
-    (DATA / "ipo-events.json").write_text(
-        json.dumps(ipo, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"공모 일정 {len(ipo['events'])}건 (신고서 {ipo['filingsChecked']}건 확인)")
-    disc = collect_disclosures()
-    (DATA / "disclosures.json").write_text(
-        json.dumps(disc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"최근 공시 {disc['count']}건 (페이지 {disc['pagesFetched']}/{disc['totalPages']}), "
-          f"{disc['keepDays']}일 보관 {disc['archiveCount']}건 {disc['archiveMonths']}")
-    periodic = collect_periodic()
-    print(f"정기공시 3년 보관 {periodic['count']}건 {periodic['years']} "
-          f"(페이지 {periodic['pagesFetched']})")
+    # 단계별 격리: 한 단계가 실패해도 나머지는 계속하고, 실패한 단계의
+    # 기존 파일은 덮어쓰지 않는다. 전부 실패했을 때만 종료 코드 1.
+    done, failed = 0, []
+
+    def run_step(name, fn):
+        nonlocal done
+        try:
+            result = fn()
+        except Exception as e:
+            failed.append(name)
+            print(f"::warning::{name} 수집 실패, 기존 파일 유지: "
+                  f"{type(e).__name__}: {e}")
+            return None
+        done += 1
+        return result
+
+    def do_stocks():
+        stocks = collect_stocks()
+        (DATA / "stocks.json").write_text(
+            json.dumps(stocks, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8")
+        print(f"상장사 {stocks['listedCount']}개 (DART {stocks['dartListedCount']}개에서 정제)"
+              f" / 전체 {stocks['totalCorps']}개")
+        for w in stocks.get("warnings", []):
+            print(f"::warning::{w}")
+    run_step("전 종목", do_stocks)
+
+    def do_ipo():
+        ipo = collect_ipo(args.days)
+        (DATA / "ipo-events.json").write_text(
+            json.dumps(ipo, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"공모 일정 {len(ipo['events'])}건 (신고서 {ipo['filingsChecked']}건 확인)")
+        for f in ipo["diagnostics"].get("failures", []):
+            print(f"::warning::공모 부분 실패: {f}")
+    run_step("공모 일정", do_ipo)
+
+    def do_disc():
+        disc = collect_disclosures()
+        # 최근 7일이 실패로 비었으면 기존 disclosures.json을 지우지 않는다
+        if disc["count"] or not disc.get("failures") \
+                or not (DATA / "disclosures.json").exists():
+            (DATA / "disclosures.json").write_text(
+                json.dumps(disc, ensure_ascii=False, separators=(",", ":")),
+                encoding="utf-8")
+        print(f"최근 공시 {disc['count']}건 (페이지 {disc['pagesFetched']}/{disc['totalPages']}), "
+              f"{disc['keepDays']}일 보관 {disc['archiveCount']}건 {disc['archiveMonths']}")
+        for f in disc.get("failures", []):
+            print(f"::warning::공시 부분 실패: {f}")
+    run_step("공시", do_disc)
+
+    def do_periodic():
+        periodic = collect_periodic()
+        print(f"정기공시 3년 보관 {periodic['count']}건 {periodic['years']} "
+              f"(페이지 {periodic['pagesFetched']})")
+        for f in periodic.get("failures", []):
+            print(f"::warning::정기공시 부분 실패: {f}")
+    run_step("정기공시", do_periodic)
+
+    if not done:
+        print("::error::모든 수집 단계가 실패했습니다. 기존 데이터는 그대로입니다.")
+        sys.exit(1)
+    if failed:
+        print(f"부분 실패 단계: {', '.join(failed)} (다음 실행에서 재시도)")
 
 
 if __name__ == "__main__":
