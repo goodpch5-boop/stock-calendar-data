@@ -28,11 +28,14 @@
   인증키는 환경변수 DATA_GO_KR_API_KEY. 키가 없으면 이름 기준 제외만 하고
   대조 제외는 건너뛰며 경고를 stocks.json에 기록한다.
 
-공모 일정(체크 17번):
+공모 일정(체크 17번/46번):
   estkRs 표가 비면 기간을 넓혀 한 번 더 확인하고, 그래도 없으면
   증권신고서 원본(document.xml) 표를 셀 단위로 파싱해 일반청약자
   청약기일과 납입기일을 라벨-값 대응으로 읽는다. 청약 기간이 달력 5일을 넘거나
   납입일이 청약 종료일 이전이면 버리고 진단에만 남긴다.
+  대표주관회사(주관사)만 같은 원본 표에서 라벨-값 대응으로 뽑아
+  이벤트 leadUnderwriters에 넣는다. 공동대표주관회사는 여러 개일 수 있고,
+  공동주관회사·인수회사 전체 목록은 뽑지 않는다. 못 뽑으면 비워 둔다.
 
 공시 전부(체크 27번/40번):
   list.json으로 공시를 받아 종목코드 있는 것만 발행한다. 최근 7일은
@@ -178,9 +181,10 @@ def latest_by_corp(rows):
     return list(best.values())
 
 
-def ipo_events_from_estk(corp_name, rows, today, diag=None):
+def ipo_events_from_estk(corp_name, rows, today, diag=None, underwriters=None):
     """estkRs 행들을 앱 events 형식으로 변환. 다가오는 청약/납입만.
-    diag 리스트를 주면 행마다 왜 일정이 됐는지/걸러졌는지 기록한다."""
+    diag 리스트를 주면 행마다 왜 일정이 됐는지/걸러졌는지 기록한다.
+    underwriters(대표주관회사 목록)가 있으면 각 이벤트에 붙인다."""
     events = []
     for r in latest_by_corp(rows):
         name = r.get("corp_name") or corp_name
@@ -249,6 +253,9 @@ def ipo_events_from_estk(corp_name, rows, today, diag=None):
                 "corpCode": r.get("corp_code", ""),
                 "rceptNo": rcept,
             })
+    if underwriters:
+        for e in events:
+            e["leadUnderwriters"] = list(underwriters)
     return events
 
 
@@ -694,6 +701,114 @@ def extract_ipo_dates_from_tables(tables, rcept_dt=None):
     return out
 
 
+# ---------- 체크 46번: 대표주관회사(주관사)만 추출 ----------
+#
+# JH님 결정(2026-12-31): 공시가 주력이고, 공모는 주관사만 나오면 된다.
+# 인수회사 전체 목록은 뽑지 않는다. 공동대표주관회사는 여러 개일 수 있다.
+# 날짜 추출과 같은 원칙으로 표 셀의 라벨-값 대응에서만 읽고,
+# 라벨이 든 긴 설명문 셀에서는 집지 않는다. 못 뽑으면 빈 목록이다.
+
+LEAD_UNDERWRITER_LABELS = ("공동대표주관회사", "대표주관회사",
+                           "공동대표주관사", "대표주관사")
+_UNDERWRITER_REJECT = ("대표주관", "공동주관", "인수회사", "인수인",
+                       "청약", "모집", "매출", "회사명", "구분", "주소",
+                       "전화", "증권신고서", "이하")
+
+
+def _clean_underwriter_name(chunk):
+    """값 셀 조각 하나를 증권사 이름으로 정리. 이름이 아니면 None."""
+    name = _norm(chunk)
+    name = re.sub(r"\(이하[^)]*\)", "", name)
+    name = re.sub(r"주식회사|\(주\)|㈜", "", name)
+    name = name.replace("증권회사", "증권")
+    name = _norm(name).strip(" :：·,;/()[]")
+    if not (2 <= len(name) <= 30):
+        return None
+    if "증권" not in name and "금융투자" not in name:
+        return None
+    if any(w in name for w in _UNDERWRITER_REJECT):
+        return None
+    if re.search(r"\d{4}|\d+%", name):  # 날짜·비율이 든 셀은 이름이 아니다
+        return None
+    return name
+
+
+def _parse_underwriter_value(value):
+    """값 셀에서 대표주관회사 이름 목록. 쉼표·가운뎃점·'및'으로 나뉜
+    공동대표주관회사와, 공백으로 나열된 경우를 받는다."""
+    value = _norm(value)
+    if not value or len(value) > 120:
+        return []
+    value = re.sub(r"\(이하[^)]*\)", "", value)
+    names = []
+    for part in re.split(r"[,·/;]|\s+및\s+", value):
+        part = _norm(part)
+        if not part:
+            continue
+        tokens = part.split(" ")
+        if len(tokens) > 1 and sum(
+                1 for t in tokens if "증권" in t or "금융투자" in t) > 1:
+            # "NH투자증권 KB증권"처럼 공백 나열이면 토큰별로 본다
+            for token in tokens:
+                cleaned = _clean_underwriter_name(token)
+                if cleaned and cleaned not in names:
+                    names.append(cleaned)
+            continue
+        cleaned = _clean_underwriter_name(part)
+        if cleaned and cleaned not in names:
+            names.append(cleaned)
+    return names
+
+
+def extract_lead_underwriters(tables):
+    """표 셀 대응으로 대표주관회사 이름 추출. 반환: (이름 목록, 근거).
+
+    인정하는 형태:
+    - [대표주관회사 | NH투자증권] 옆 칸 대응 (구분/회사명 표 포함)
+    - [대표주관회사 | 인수회사] / [NH투자증권 | ...] 머리행·값행 대응
+    - 한 셀에 "대표주관회사: NH투자증권"으로 적힌 경우
+    공동주관회사·인수회사 라벨은 대표주관회사가 아니므로 제외한다."""
+    names, evidence = [], []
+
+    def add(found, cell):
+        for name in found:
+            if name not in names and len(names) < 5:
+                names.append(name)
+                evidence.append(cell[:80])
+
+    for table in tables:
+        for r, row in enumerate(table):
+            for j, cell in enumerate(row):
+                label = re.sub(r"\s+", "", cell or "")
+                matched = None
+                for lb in LEAD_UNDERWRITER_LABELS:
+                    if label == lb or label == lb + "명":
+                        matched = lb
+                        break
+                if matched is None:
+                    # 한 셀 표기: 라벨 뒤에 이름이 바로 붙은 짧은 셀만
+                    for lb in LEAD_UNDERWRITER_LABELS:
+                        if label.startswith(lb) and len(label) <= len(lb) + 32 \
+                                and "인수회사" not in label \
+                                and "공동주관회사" not in label:
+                            rest = label[len(lb):].lstrip(":：")
+                            if rest.startswith("명"):
+                                rest = rest[1:].lstrip(":：")
+                            if rest:
+                                add(_parse_underwriter_value(rest), cell)
+                            break
+                    continue
+                # 옆 칸 값
+                if j + 1 < len(row):
+                    add(_parse_underwriter_value(row[j + 1]),
+                        cell + " | " + row[j + 1])
+                # 아래 칸 값 (머리행/값행 구조)
+                if r + 1 < len(table) and j < len(table[r + 1]):
+                    add(_parse_underwriter_value(table[r + 1][j]),
+                        cell + " | " + table[r + 1][j])
+    return names, " / ".join(evidence)
+
+
 def fetch_document_tables(rcept_no):
     """document.xml 원본 ZIP을 받아 표 구조로."""
     body = fetch_body("document.xml", {"rcept_no": rcept_no})
@@ -710,25 +825,52 @@ def fetch_document_tables(rcept_no):
     return tables
 
 
-def ipo_events_from_document(filing, today, diag, cache=None):
-    """estkRs가 빈 신고서 1건의 원본 표에서 일정 추출 시도.
-    cache(접수번호 -> 추출 결과)가 있으면 원본을 다시 받지 않는다.
-    정정공시는 접수번호가 새로 발급되므로 자동으로 다시 추출된다.
-    다운로드 실패는 캐시하지 않아 다음 수집에서 재시도한다."""
+def _cache_needs_refresh(got):
+    """주관사 추출(46번) 전에 만든 캐시 항목은 leadUnderwriters 키가
+    없으므로 원본을 다시 뽑아야 한다. 빈 목록이어도 키가 있으면
+    이미 확인한 것으로 본다."""
+    return got is not None and "leadUnderwriters" not in got
+
+
+def _document_extraction(filing, diag, cache=None, allow_download=True):
+    """원본 추출 결과(청약일·납입일·대표주관회사). 캐시가 최신이면
+    다운로드 없이 쓰고, 주관사 키가 없는 옛 캐시는 다시 뽑는다.
+    다운로드가 실패하면 옛 캐시(있으면)를 그대로 돌려줘 일정은 살린다.
+    다운로드 실패 자체는 캐시하지 않아 다음 수집에서 재시도한다."""
     name = filing.get("corp_name", "")
     rcept = filing.get("rcept_no", "")
-    if cache is not None and rcept in cache:
-        got = cache[rcept]
-    else:
-        try:
-            tables = fetch_document_tables(rcept)
-        except Exception as e:  # 원본 다운로드 실패는 진단에만 남긴다
-            diag.append({"corpName": name, "rceptNo": rcept,
-                         "reason": f"원본 다운로드 실패: {type(e).__name__}"})
-            return []
-        got = extract_ipo_dates_from_tables(tables, filing.get("rcept_dt"))
-        if cache is not None:
-            cache[rcept] = got
+    cached = cache.get(rcept) if cache is not None else None
+    if cached is not None and not _cache_needs_refresh(cached):
+        return cached
+    if not allow_download:
+        return cached
+    try:
+        tables = fetch_document_tables(rcept)
+    except Exception as e:  # 원본 다운로드 실패는 진단에만 남긴다
+        diag.append({"corpName": name, "rceptNo": rcept,
+                     "reason": f"원본 다운로드 실패: {type(e).__name__}"})
+        return cached
+    got = extract_ipo_dates_from_tables(tables, filing.get("rcept_dt"))
+    underwriters, evidence = extract_lead_underwriters(tables)
+    got["leadUnderwriters"] = underwriters
+    if evidence:
+        got["evidence"]["leadUnderwriters"] = evidence[:160]
+    if cache is not None:
+        cache[rcept] = got
+    return got
+
+
+def ipo_events_from_document(filing, today, diag, cache=None,
+                             allow_download=True):
+    """estkRs가 빈 신고서 1건의 원본 표에서 일정 추출 시도.
+    cache(접수번호 -> 추출 결과)가 있으면 원본을 다시 받지 않는다.
+    단, 주관사 키가 없는 옛 캐시는 다시 뽑는다(체크 46번).
+    정정공시는 접수번호가 새로 발급되므로 자동으로 다시 추출된다."""
+    name = filing.get("corp_name", "")
+    rcept = filing.get("rcept_no", "")
+    got = _document_extraction(filing, diag, cache, allow_download)
+    if got is None:
+        return []
     for problem in got["problems"]:
         diag.append({"corpName": name, "rceptNo": rcept,
                      "reason": f"원본 추출 검증 실패: {problem}",
@@ -740,7 +882,8 @@ def ipo_events_from_document(filing, today, diag, cache=None):
     rows = [{"corp_code": filing.get("corp_code", ""), "corp_name": name,
              "rcept_no": rcept,
              "sbd": " ~ ".join(got["sbd"]), "pymd": " ".join(got["pymd"])}]
-    events = ipo_events_from_estk(name, rows, today, diag)
+    events = ipo_events_from_estk(name, rows, today, diag,
+                                  underwriters=got.get("leadUnderwriters"))
     for e in events:
         e["source"] = "OPEN DART 증권신고서 원본(document.xml) 표 추출"
     if events:
@@ -799,9 +942,16 @@ def collect_ipo(days):
             continue
         cached = cache.get(f.get("rcept_no", ""))
         if cached and (cached.get("sbd") or cached.get("pymd")):
-            # 날짜를 이미 뽑은 원본은 estkRs 확인도 건너뛴다
+            # 날짜를 이미 뽑은 원본은 estkRs 확인도 건너뛴다.
+            # 단, 주관사 키가 없는 옛 캐시는 원본을 다시 뽑는다(46번).
             checked += 1
-            events += ipo_events_from_document(f, end.isoformat(), diag, cache)
+            allow = True
+            if _cache_needs_refresh(cached):
+                allow = doc_budget > 0
+                if allow:
+                    doc_budget -= 1
+            events += ipo_events_from_document(f, end.isoformat(), diag,
+                                               cache, allow_download=allow)
             continue
         # 1차: 기존 기간으로 estkRs 확인
         attempts = [(fmt(bgn), fmt(end))]
@@ -831,10 +981,33 @@ def collect_ipo(days):
                 attempts.append((fmt(end - timedelta(days=365)), fmt(end)))
         checked += 1
         if got_events:
+            # 일정은 estkRs로 잡혀도 주관사는 원본에서만 뽑는다(46번).
+            # 캐시에 있으면 다운로드 없이, 없으면 예산 안에서 원본을
+            # 확인한다. 실패해도 일정 자체는 그대로 둔다.
+            entry = cache.get(f.get("rcept_no", ""))
+            if entry is not None and not _cache_needs_refresh(entry):
+                names = entry.get("leadUnderwriters") or []
+            elif doc_budget > 0:
+                doc_budget -= 1
+                got_doc = _document_extraction(f, diag, cache)
+                names = (got_doc or {}).get("leadUnderwriters") or []
+            else:
+                names = []
+            if names:
+                for e in got_events:
+                    e["leadUnderwriters"] = list(names)
             events += got_events
         elif f.get("rcept_no", "") in cache:
-            # 추출했지만 날짜가 없던 원본: 다운로드 없이 캐시 결과만 사용
-            events += ipo_events_from_document(f, end.isoformat(), diag, cache)
+            # 추출했지만 날짜가 없던 원본: 캐시 결과만 사용.
+            # 주관사 키가 없는 옛 캐시면 예산 안에서 다시 뽑는다.
+            entry = cache[f.get("rcept_no", "")]
+            allow = True
+            if _cache_needs_refresh(entry):
+                allow = doc_budget > 0
+                if allow:
+                    doc_budget -= 1
+            events += ipo_events_from_document(f, end.isoformat(), diag,
+                                               cache, allow_download=allow)
         elif doc_budget > 0:
             doc_budget -= 1
             events += ipo_events_from_document(f, end.isoformat(), diag, cache)
@@ -1322,6 +1495,7 @@ def self_test():
     # 원본 추출 캐시: 캐시가 있으면 다운로드 없이 일정 생성
     cache = {"20261228000244": {"sbd": ["2027-01-25", "2027-01-26"],
                                  "pymd": ["2027-01-28"],
+                                 "leadUnderwriters": ["NH투자증권"],
                                  "evidence": {}, "problems": []}}
     diag4 = []
     ev4 = ipo_events_from_document(
@@ -1329,6 +1503,50 @@ def self_test():
          "rcept_no": "20261228000244", "rcept_dt": "20261228"},
         "2026-12-30", diag4, cache)
     assert [e["date"] for e in ev4] == ["2027-01-25", "2027-01-28"], ev4
+    assert all(e["leadUnderwriters"] == ["NH투자증권"] for e in ev4), ev4
+    # 대표주관회사 추출(46번): 옆 칸 대응, 주식회사 정리
+    uw, _ = extract_lead_underwriters(
+        [[["모집방법", "일반공모"], ["대표주관회사", "NH투자증권주식회사"],
+          ["인수회사", "KB증권, 삼성증권"]]])
+    assert uw == ["NH투자증권"], uw  # 인수회사 목록은 뽑지 않음
+    # 공동대표주관회사: 여러 행 / 쉼표 나열
+    uw2, _ = extract_lead_underwriters(
+        [[["공동대표주관회사", "NH투자증권"], ["공동대표주관회사", "KB증권"]]])
+    assert uw2 == ["NH투자증권", "KB증권"], uw2
+    uw3, _ = extract_lead_underwriters(
+        [[["공동대표주관회사", "NH투자증권주식회사, 케이비증권 주식회사 및 삼성증권"]]])
+    assert uw3 == ["NH투자증권", "케이비증권", "삼성증권"], uw3
+    # 구분/회사명 표: 대표주관회사 행만
+    uw4, _ = extract_lead_underwriters(
+        [[["구분", "회사명", "인수수량"],
+          ["대표주관회사", "미래에셋증권", "1,000"],
+          ["공동주관회사", "대신증권", "500"],
+          ["인수회사", "키움증권", "100"]]])
+    assert uw4 == ["미래에셋증권"], uw4  # 공동주관·인수회사 제외
+    # 머리행/값행 대응
+    uw5, _ = extract_lead_underwriters(
+        [[["대표주관회사", "인수회사"], ["한국투자증권", "신한투자증권"]]])
+    assert uw5 == ["한국투자증권"], uw5
+    # 한 셀 표기와 증권 없는 이름(DB금융투자)
+    uw6, _ = extract_lead_underwriters([[["대표주관회사: DB금융투자"]]])
+    assert uw6 == ["DB금융투자"], uw6
+    # 라벨이 든 긴 설명문에서는 집지 않음 (투자위험 표 등)
+    uw7, _ = extract_lead_underwriters(
+        [[["기타 투자위험", "대표주관회사인 NH투자증권은 상장 이후 "
+          "유통물량 출회에 따른 위험을 고지합니다. 일반청약자는 "
+          "보호예수 물량을 확인하시기 바랍니다. " * 3]]])
+    assert uw7 == [], uw7
+    # 주관사 표가 없으면 빈 목록 (추측 금지)
+    assert extract_lead_underwriters([[["청약기일", "2027년 01월 25일"]]])[0] == []
+    # 옛 캐시(주관사 키 없음)는 다시 뽑아야 하고, 빈 목록이면 확인 완료
+    assert _cache_needs_refresh({"sbd": [], "pymd": []})
+    assert not _cache_needs_refresh({"sbd": [], "leadUnderwriters": []})
+    assert not _cache_needs_refresh(None)
+    # estkRs 이벤트에 주관사 붙이기 / 없으면 키 자체가 없음
+    ev5 = ipo_events_from_estk("예시", rows, "2026-12-30", [],
+                               underwriters=["NH투자증권", "KB증권"])
+    assert all(e["leadUnderwriters"] == ["NH투자증권", "KB증권"] for e in ev5), ev5
+    assert all("leadUnderwriters" not in e for e in ev), ev
     # 정기공시 판별: 사업·반기·분기보고서만, 정정 접두사 허용
     assert is_periodic_report("사업보고서 (2025.12)")
     assert is_periodic_report("[기재정정]분기보고서 (2026.09)")
@@ -1388,7 +1606,7 @@ def self_test():
     # 재시도: 503은 재시도한다
     assert _retryable(urllib.error.HTTPError("u", 503, "x", None, None))
     assert not _retryable(urllib.error.HTTPError("u", 400, "x", None, None))
-    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 표 추출, 검증 규칙, 정기공시 판별/병합, 재시도")
+    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 표 추출, 대표주관회사 추출, 검증 규칙, 정기공시 판별/병합, 재시도")
 
 
 def main():
