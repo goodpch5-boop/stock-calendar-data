@@ -103,14 +103,25 @@ def latest_by_corp(rows):
     return list(best.values())
 
 
-def ipo_events_from_estk(corp_name, rows, today):
-    """estkRs 행들을 앱 events 형식으로 변환. 다가오는 청약/납입만."""
+def ipo_events_from_estk(corp_name, rows, today, diag=None):
+    """estkRs 행들을 앱 events 형식으로 변환. 다가오는 청약/납입만.
+    diag 리스트를 주면 행마다 왜 일정이 됐는지/걸러졌는지 기록한다."""
     events = []
     for r in latest_by_corp(rows):
         name = r.get("corp_name") or corp_name
         rcept = r.get("rcept_no", "")
         sbd = parse_dates(r.get("sbd", ""))
         pymd = parse_dates(r.get("pymd", ""))
+        if diag is not None:
+            if not sbd and not pymd:
+                reason = "날짜 파싱 실패 또는 날짜 없음"
+            elif (not sbd or sbd[-1] < today) and (not pymd or pymd[0] < today):
+                reason = "청약·납입 모두 과거"
+            else:
+                reason = "일정 생성"
+            diag.append({"corpName": name, "rceptNo": rcept,
+                         "sbdRaw": r.get("sbd", ""), "pymdRaw": r.get("pymd", ""),
+                         "sbd": sbd, "pymd": pymd, "reason": reason})
         if sbd and sbd[-1] >= today:
             events.append({
                 "id": f"ipo-sub-{rcept}",
@@ -121,7 +132,7 @@ def ipo_events_from_estk(corp_name, rows, today):
                 "confirmed": True,
                 "title": f"{name} 공모 청약",
                 "importance": 3,
-                "themes": ["공모주", "신규상장"],
+                "industries": [], "marketWide": False,
                 "issue": "공모 청약 경쟁률과 기관 수요예측 결과가 상장 초기 수급에 영향을 줄 수 있습니다.",
                 "earnings": "조달 자금의 사용 계획이 중장기 실적 변수입니다. 증권신고서의 자금 사용 목적을 확인하세요.",
                 "checks": ["공모가 확정 여부", "기관 수요예측 경쟁률", "의무보유확약 비율", "청약 경쟁률"],
@@ -141,7 +152,7 @@ def ipo_events_from_estk(corp_name, rows, today):
                 "confirmed": True,
                 "title": f"{name} 공모 납입일",
                 "importance": 2,
-                "themes": ["공모주", "신규상장"],
+                "industries": [], "marketWide": False,
                 "issue": "납입 후 상장일이 확정되며, 상장일 수급 변동성이 커질 수 있습니다.",
                 "earnings": "납입 자체의 실적 영향은 없습니다.",
                 "checks": ["상장 예정일 공지", "환불일"],
@@ -188,18 +199,32 @@ def collect_ipo(days):
         if page >= int(d.get("total_page", 1)):
             break
         page += 1
-    events, checked = [], 0
+    events, checked, diag = [], 0, []
+    status_counts = {}
     for f in latest_by_corp(filings):
         d = call_json("estkRs.json", {"corp_code": f["corp_code"],
                                       "bgn_de": fmt(bgn), "end_de": fmt(end)})
         checked += 1
-        if d.get("status") == "000":
-            events += ipo_events_from_estk(f.get("corp_name", ""), d.get("list", []),
-                                           end.isoformat())
+        status = str(d.get("status"))
+        status_counts[status] = status_counts.get(status, 0) + 1
+        if status == "000":
+            rows = d.get("list", [])
+            if not rows:
+                diag.append({"corpName": f.get("corp_name", ""), "reason": "estkRs 행 없음"})
+            events += ipo_events_from_estk(f.get("corp_name", ""), rows,
+                                           end.isoformat(), diag)
+        else:
+            diag.append({"corpName": f.get("corp_name", ""),
+                         "reason": f"estkRs status={status} {d.get('message', '')}"})
     events.sort(key=lambda e: e["date"])
+    reason_counts = {}
+    for x in diag:
+        reason_counts[x["reason"]] = reason_counts.get(x["reason"], 0) + 1
     return {"source": "OPEN DART list.json + estkRs.json",
             "collectedAt": end.isoformat(), "lookbackDays": days,
-            "filingsChecked": checked, "events": events}
+            "filingsChecked": checked, "events": events,
+            "diagnostics": {"estkStatusCounts": status_counts,
+                            "reasonCounts": reason_counts, "details": diag}}
 
 
 def self_test():
@@ -211,8 +236,15 @@ def self_test():
         {"corp_code": "00000001", "corp_name": "예시", "rcept_no": "20261220000002",
          "sbd": "2027년 01월 12일 ~ 2027년 01월 13일", "pymd": "2027년 01월 15일"},
     ]
-    ev = ipo_events_from_estk("예시", rows, "2026-12-30")
+    diag = []
+    ev = ipo_events_from_estk("예시", rows, "2026-12-30", diag)
     assert len(ev) == 2 and ev[0]["date"] == "2027-01-12", ev  # 정정 최신본만
+    assert diag and diag[0]["reason"] == "일정 생성", diag
+    past = [{"corp_code": "00000002", "corp_name": "과거", "rcept_no": "1",
+             "sbd": "2026년 11월 01일 ~ 2026년 11월 02일", "pymd": "2026년 11월 04일"}]
+    diag2 = []
+    assert ipo_events_from_estk("과거", past, "2026-12-30", diag2) == []
+    assert diag2[0]["reason"] == "청약·납입 모두 과거", diag2
     print("self-test ok: 날짜 파싱, 정정공시 최신본 선택, events 변환")
 
 
