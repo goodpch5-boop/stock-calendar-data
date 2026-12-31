@@ -1,10 +1,10 @@
 {
  "source": "OPEN DART list.json + estkRs.json + document.xml",
- "collectedAt": "2026-12-31",
+ "collectedAt": "2026-12-31T22:08:31+09:00",
  "lookbackDays": 90,
- "filingsChecked": 55,
+ "filingsChecked": 56,
  "spacSkipped": 6,
- "docCacheSize": 54,
+ "docCacheSize": 55,
  "events": [
   {
    "id": "ipo-sub-20261215000498",
@@ -479,22 +479,37 @@
  ],
  "diagnostics": {
   "estkStatusCounts": {
-   "000": 9,
+   "000": 11,
    "013": 5
   },
   "failures": [],
   "reasonCounts": {
+   "estkRs 비어 있음(시도1, status=000, 기간 20261002~20261231)": 3,
+   "estkRs 비어 있음(시도2, status=000, 기간 20251231~20261231)": 8,
+   "원본 표에서 일반청약자 청약기일/납입기일을 못 찾음": 6,
    "일정 생성": 8,
    "원본 표 추출로 일정 생성": 8,
    "청약·납입 모두 과거": 40,
-   "estkRs 비어 있음(시도1, status=000, 기간 20261002~20261231)": 2,
-   "estkRs 비어 있음(시도2, status=000, 기간 20251231~20261231)": 7,
    "원본 다운로드 실패: BadZipFile": 2,
    "스팩(기업인수목적) 공모 제외": 6,
-   "estkRs 비어 있음(시도1, status=013, 기간 20261002~20261231)": 5,
-   "원본 표에서 일반청약자 청약기일/납입기일을 못 찾음": 5
+   "estkRs 비어 있음(시도1, status=013, 기간 20261002~20261231)": 5
   },
   "details": [
+   {
+    "corpName": "디알엑스",
+    "rceptNo": "20261231000549",
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261002~20261231)"
+   },
+   {
+    "corpName": "디알엑스",
+    "rceptNo": "20261231000549",
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20251231~20261231)"
+   },
+   {
+    "corpName": "디알엑스",
+    "rceptNo": "20261231000549",
+    "reason": "원본 표에서 일반청약자 청약기일/납입기일을 못 찾음"
+   },
    {
     "corpName": "범한메카텍",
     "rceptNo": "20261228000244",
