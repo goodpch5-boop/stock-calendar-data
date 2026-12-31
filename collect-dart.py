@@ -66,7 +66,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 import xml.etree.ElementTree as ET
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 try:
@@ -79,6 +79,30 @@ HOST = "opendart.fss.or.kr"
 BASE = f"https://{HOST}/api"
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
+SEOUL_TZ = timezone(timedelta(hours=9), name="Asia/Seoul")
+
+
+def seoul_now():
+    """GitHub Actions 실행 서버 시간과 무관하게 한국 시간 기준."""
+    return datetime.now(SEOUL_TZ)
+
+
+def seoul_today():
+    return seoul_now().date()
+
+
+def collected_at_text():
+    return seoul_now().isoformat(timespec="seconds")
+
+
+def parse_collected_date(value):
+    """기존 날짜만 있는 collectedAt과 새 날짜·시각 형식을 모두 읽는다."""
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return None
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -297,7 +321,7 @@ def fetch_krx_listed(today=None):
     key = os.environ.get("DATA_GO_KR_API_KEY", "").strip()
     if not key:
         return None, "DATA_GO_KR_API_KEY 없음: KRX 대조(상장폐지 제거·시장구분) 건너뜀"
-    today = today or date.today()
+    today = today or seoul_today()
     for back in range(10):
         bas_dt = (today - timedelta(days=back)).strftime("%Y%m%d")
         try:
@@ -352,7 +376,8 @@ def clean_stocks(dart_listed, krx):
             if code:
                 krx_by_code[code] = r
     all_names = {x["name"] for x in dart_listed}
-    kept, removed = [], {"delisted": [], "spac": [], "preferred": [], "etf": []}
+    kept, removed = [], {"delisted": [], "spac": [], "preferred": [],
+                         "etf": [], "konex": []}
     for x in dart_listed:
         name, code = x["name"], x["stockCode"]
         if SPAC_RE.search(name):
@@ -366,6 +391,10 @@ def clean_stocks(dart_listed, krx):
             continue
         if krx and code not in krx_by_code:
             removed["delisted"].append(f"{name}({code})")
+            continue
+        if krx and str(krx_by_code[code].get("mrktCtg", "")).strip() \
+                in ("KONEX", "코넥스"):
+            removed["konex"].append(f"{name}({code})")
             continue
         row = dict(x)
         if krx:
@@ -398,7 +427,7 @@ def collect_stocks():
     cleaned, diag = clean_stocks(listed, krx)
     out = {"source": "OPEN DART corpCode.xml + 금융위원회_KRX상장종목정보",
            "attribution": KRX_ATTRIBUTION,
-           "collectedAt": date.today().isoformat(),
+           "collectedAt": collected_at_text(),
            "totalCorps": total, "dartListedCount": len(listed),
            "listedCount": len(cleaned), "cleaning": diag, "stocks": cleaned}
     if warning:
@@ -894,7 +923,7 @@ def ipo_events_from_document(filing, today, diag, cache=None,
 
 
 def collect_ipo(days):
-    end = date.today()
+    end = seoul_today()
     bgn = end - timedelta(days=days)
     fmt = lambda d: d.strftime("%Y%m%d")
     filings, page = [], 1
@@ -1025,7 +1054,7 @@ def collect_ipo(days):
     for x in diag:
         reason_counts[x["reason"]] = reason_counts.get(x["reason"], 0) + 1
     return {"source": "OPEN DART list.json + estkRs.json + document.xml",
-            "collectedAt": end.isoformat(), "lookbackDays": days,
+            "collectedAt": collected_at_text(), "lookbackDays": days,
             "filingsChecked": checked, "spacSkipped": spac_skipped,
             "docCacheSize": len(cache), "events": events,
             "diagnostics": {"estkStatusCounts": status_counts,
@@ -1170,7 +1199,7 @@ def disclosure_fetch_windows(cutoff, end, last_collected, existing_oldest):
 def collect_disclosures(keep_days=DISC_KEEP_DAYS):
     """최근 7일 파일 + 1년 월별 파일을 만들어 data/에 직접 쓴다.
     반환: 최근 7일 dict(기존 disclosures.json 형식)."""
-    end = date.today()
+    end = seoul_today()
     cutoff = end - timedelta(days=keep_days)
     cutoff_dt = cutoff.strftime("%Y%m%d")
     # 기존 월별 파일 읽기 (증분 수집의 바탕)
@@ -1192,7 +1221,7 @@ def collect_disclosures(keep_days=DISC_KEEP_DAYS):
         oldest_dt = min(r["rceptDt"] for r in existing)
         existing_oldest = date(int(oldest_dt[:4]), int(oldest_dt[4:6]),
                                int(oldest_dt[6:8]))
-    last_date = (date.fromisoformat(last_collected)
+    last_date = (parse_collected_date(last_collected)
                  if existing and last_collected else None)
     new_rows, pages, total_page, truncated = [], 0, 0, False
     failures = []
@@ -1227,7 +1256,7 @@ def collect_disclosures(keep_days=DISC_KEEP_DAYS):
             p.unlink()
     # 실패 구간이 있으면 수집일을 올리지 않아 다음 실행이 다시 시도한다
     index_collected = (last_collected if failures and last_collected
-                       else end.isoformat())
+                       else collected_at_text())
     (DATA / "disclosures-index.json").write_text(json.dumps(
         {"source": "OPEN DART list.json",
          "attribution": "출처: 금융감독원 전자공시시스템(Open DART)",
@@ -1241,7 +1270,7 @@ def collect_disclosures(keep_days=DISC_KEEP_DAYS):
     recent.sort(key=lambda r: r["rceptNo"], reverse=True)
     return {"source": "OPEN DART list.json",
             "attribution": "출처: 금융감독원 전자공시시스템(Open DART)",
-            "collectedAt": end.isoformat(), "lookbackDays": DISC_RECENT_DAYS,
+            "collectedAt": collected_at_text(), "lookbackDays": DISC_RECENT_DAYS,
             "pagesFetched": pages, "totalPages": total_page,
             "truncated": truncated, "failures": failures,
             "keepDays": keep_days,
@@ -1300,7 +1329,7 @@ def _fetch_periodic_rows(bgn, end):
 def collect_periodic(keep_years=PERIODIC_KEEP_YEARS):
     """정기공시 최근 3년을 연도별 파일로 만들어 data/에 직접 쓴다.
     기존 연도 파일이 있으면 마지막 수집일 이틀 전부터만 새로 받아 합친다."""
-    end = date.today()
+    end = seoul_today()
     cutoff = end - timedelta(days=365 * keep_years)
     cutoff_dt = cutoff.strftime("%Y%m%d")
     existing, last_collected = [], None
@@ -1317,7 +1346,7 @@ def collect_periodic(keep_years=PERIODIC_KEEP_YEARS):
         except (ValueError, OSError):
             existing, last_collected = [], None
     if existing and last_collected:
-        bgn = max(cutoff, date.fromisoformat(last_collected)
+        bgn = max(cutoff, (parse_collected_date(last_collected) or end)
                   - timedelta(days=2))
     else:
         bgn = cutoff  # 첫 백필: 3년 전체
@@ -1342,14 +1371,14 @@ def collect_periodic(keep_years=PERIODIC_KEEP_YEARS):
         if p.stem.replace("periodic-", "") not in years:
             p.unlink()
     index_collected = (last_collected if failures and last_collected
-                       else end.isoformat())
+                       else collected_at_text())
     (DATA / "periodic-index.json").write_text(json.dumps(
         {"source": "OPEN DART list.json (정기공시)",
          "attribution": "출처: 금융감독원 전자공시시스템(Open DART)",
          "collectedAt": index_collected, "keepYears": keep_years,
          "years": index_years, "failures": failures},
         ensure_ascii=False), encoding="utf-8")
-    return {"collectedAt": end.isoformat(), "keepYears": keep_years,
+    return {"collectedAt": collected_at_text(), "keepYears": keep_years,
             "pagesFetched": pages, "count": len(merged),
             "failures": failures, "years": index_years}
 
@@ -1379,18 +1408,21 @@ def self_test():
             {"name": "삼성전자", "stockCode": "005930", "corpCode": "00126380"},
             {"name": "삼성전자우", "stockCode": "005935", "corpCode": "00126380"},
             {"name": "예시ETF", "stockCode": "000002", "corpCode": "y"},
-            {"name": "대우", "stockCode": "000003", "corpCode": "z"}]
+            {"name": "대우", "stockCode": "000003", "corpCode": "z"},
+            {"name": "코넥스예시", "stockCode": "000004", "corpCode": "k"}]
     krx = {"basDt": "20261229", "rows": [
         {"srtnCd": "028260", "mrktCtg": "KOSPI", "isinCd": "KR7028260008"},
         {"srtnCd": "005930", "mrktCtg": "KOSPI", "isinCd": "KR7005930003"},
-        {"srtnCd": "000003", "mrktCtg": "KOSDAQ", "isinCd": "KR7000003000"}]}
+        {"srtnCd": "000003", "mrktCtg": "KOSDAQ", "isinCd": "KR7000003000"},
+        {"srtnCd": "000004", "mrktCtg": "KONEX", "isinCd": "KR7000004000"}]}
     kept, cdiag = clean_stocks(dart, krx)
     assert [k["name"] for k in kept] == ["대우", "삼성물산", "삼성전자"], kept
     assert kept[2]["market"] == "KOSPI"
     assert cdiag["removedCounts"] == {"delisted": 1, "spac": 1,
-                                      "preferred": 1, "etf": 1}, cdiag
+                                      "preferred": 1, "etf": 1,
+                                      "konex": 1}, cdiag
     kept2, _ = clean_stocks(dart, None)  # 키 없음: 대조 제외만 건너뜀
-    assert len(kept2) == 4 and "market" not in kept2[0]
+    assert len(kept2) == 5 and "market" not in kept2[0]
     # KRX 응답 파싱 (item dict 형태)
     rows, total = parse_krx_listed({"response": {"body": {
         "items": {"item": {"srtnCd": "005930"}}, "totalCount": 1}}})
@@ -1606,7 +1638,12 @@ def self_test():
     # 재시도: 503은 재시도한다
     assert _retryable(urllib.error.HTTPError("u", 503, "x", None, None))
     assert not _retryable(urllib.error.HTTPError("u", 400, "x", None, None))
-    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 표 추출, 대표주관회사 추출, 검증 규칙, 정기공시 판별/병합, 재시도")
+    # 한국 시간 기준과 기존 날짜만 있는 collectedAt 호환
+    assert seoul_now().utcoffset() == timedelta(hours=9)
+    assert parse_collected_date("2026-12-31") == date(2026, 12, 31)
+    assert parse_collected_date("2026-12-31T18:00:00+09:00") == date(2026, 12, 31)
+    assert parse_collected_date("bad") is None
+    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 표 추출, 대표주관회사 추출, 검증 규칙, 정기공시 판별/병합, 재시도, 한국 시간")
 
 
 def main():
@@ -1634,11 +1671,25 @@ def main():
         done += 1
         return result
 
+    def existing_has_list(filename, key):
+        path = DATA / filename
+        if not path.exists():
+            return False
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            return False
+        return isinstance(payload.get(key), list) and bool(payload[key])
+
     def do_stocks():
         stocks = collect_stocks()
-        (DATA / "stocks.json").write_text(
-            json.dumps(stocks, ensure_ascii=False, separators=(",", ":")),
-            encoding="utf-8")
+        # KRX 대조가 빠진 목록으로 시장구분이 있는 기존 목록을 덮지 않는다.
+        if stocks.get("warnings") and existing_has_list("stocks.json", "stocks"):
+            print("::warning::전 종목 대조 실패로 기존 stocks.json 유지")
+        else:
+            (DATA / "stocks.json").write_text(
+                json.dumps(stocks, ensure_ascii=False, separators=(",", ":")),
+                encoding="utf-8")
         print(f"상장사 {stocks['listedCount']}개 (DART {stocks['dartListedCount']}개에서 정제)"
               f" / 전체 {stocks['totalCorps']}개")
         for w in stocks.get("warnings", []):
@@ -1647,8 +1698,13 @@ def main():
 
     def do_ipo():
         ipo = collect_ipo(args.days)
-        (DATA / "ipo-events.json").write_text(
-            json.dumps(ipo, ensure_ascii=False, indent=1), encoding="utf-8")
+        failures = ipo["diagnostics"].get("failures", [])
+        if failures and not ipo["events"] \
+                and existing_has_list("ipo-events.json", "events"):
+            print("::warning::공모 부분 실패와 빈 결과로 기존 ipo-events.json 유지")
+        else:
+            (DATA / "ipo-events.json").write_text(
+                json.dumps(ipo, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"공모 일정 {len(ipo['events'])}건 (신고서 {ipo['filingsChecked']}건 확인)")
         for f in ipo["diagnostics"].get("failures", []):
             print(f"::warning::공모 부분 실패: {f}")
@@ -1656,9 +1712,10 @@ def main():
 
     def do_disc():
         disc = collect_disclosures()
-        # 최근 7일이 실패로 비었으면 기존 disclosures.json을 지우지 않는다
-        if disc["count"] or not disc.get("failures") \
-                or not (DATA / "disclosures.json").exists():
+        # 부분 실패한 최근 7일 결과로 마지막 disclosures.json을 덮지 않는다.
+        # 월별 아카이브는 기존 행과 합쳐 쓰므로 데이터가 줄지 않는다.
+        if not disc.get("failures") \
+                or not existing_has_list("disclosures.json", "disclosures"):
             (DATA / "disclosures.json").write_text(
                 json.dumps(disc, ensure_ascii=False, separators=(",", ":")),
                 encoding="utf-8")
