@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "generatedAt": "2027-01-01T17:49:25+09:00",
+ "purpose": "수집 필터 제외 건수와 샘플 확인용. 앱 화면 표시용이 아님",
+ "policy": {
+  "sampleRule": "이유별 샘플을 보관하고, 점검 샘플은 이유를 섞어 최대 20건",
+  "correctionRule": "정정공시와 원래 공시는 중복으로 제외하지 않음",
+  "judgmentRule": "판단이 필요한 공시는 데이터에서 빼지 않음"
+ },
+ "totalExcluded": 0,
+ "failedStages": [
+  "전 종목",
+  "공모 일정"
+ ],
+ "stages": {},
+ "reviewSamples": []
+}
