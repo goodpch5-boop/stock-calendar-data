@@ -1,6 +1,6 @@
 {
  "source": "OPEN DART list.json + estkRs.json + document.xml",
- "collectedAt": "2027-01-01T01:56:40+09:00",
+ "collectedAt": "2027-01-01T11:24:31+09:00",
  "lookbackDays": 90,
  "filingsChecked": 56,
  "spacSkipped": 6,
