@@ -20,6 +20,7 @@
   data/periodic-YYYY.json 정기공시(사업·반기·분기보고서) 최근 3년 연도별
   data/periodic-index.json 정기공시 연도별 파일 목록
   data/ipo-doc-cache.json 공모 원본 추출 캐시 (증분 수집용)
+  data/exclusion-report.json 단계·이유별 제외 건수와 점검 샘플 (확인용)
 
 종목 정제(체크 24번):
   공공데이터포털 금융위원회_KRX상장종목정보(공공누리 제1유형, 출처표시)로
@@ -93,6 +94,104 @@ def seoul_today():
 
 def collected_at_text():
     return seoul_now().isoformat(timespec="seconds")
+
+
+# 데이터 누락 보고(체크 49번): 필터로 빠진 건수를 단계·이유별로 세고
+# 점검 샘플을 남긴다. 앱 화면용이 아니라 JH님 확인용 보고 파일이다.
+# 판단이 필요한 공시는 여기서 제외 대상으로 만들지 않는다. 정정공시와
+# 원래 공시는 서로 다른 접수번호라 중복으로 세지 않는다.
+EXCLUSION_REPORT = {"stages": {}}
+_EXCLUSION_SAMPLE_CAP = 20
+
+
+def reset_exclusion_report():
+    EXCLUSION_REPORT["stages"] = {}
+
+
+def _append_exclusion_sample(stage, reason, sample):
+    stage_row = EXCLUSION_REPORT["stages"].setdefault(stage, {})
+    row = stage_row.setdefault(reason, {"count": 0, "samples": []})
+    if len(row["samples"]) >= _EXCLUSION_SAMPLE_CAP:
+        return
+    if isinstance(sample, dict):
+        clean = {str(k): ("" if v is None else str(v))
+                 for k, v in sample.items() if str(v or "").strip()}
+    else:
+        clean = {"name": str(sample)}
+    clean.setdefault("stage", stage)
+    clean.setdefault("reason", reason)
+    row["samples"].append(clean)
+
+
+def record_exclusion(stage, reason, sample=None, count=1):
+    """제외 건수와 샘플을 기록한다. 샘플은 이유별 최대 20건만 보관한다."""
+    if count <= 0:
+        return
+    stage_row = EXCLUSION_REPORT["stages"].setdefault(stage, {})
+    row = stage_row.setdefault(reason, {"count": 0, "samples": []})
+    row["count"] += int(count)
+    if sample is not None:
+        _append_exclusion_sample(stage, reason, sample)
+
+
+def record_exclusion_samples(stage, reason, count, samples):
+    """이미 집계된 건수와 샘플 목록을 한 번에 기록한다."""
+    record_exclusion(stage, reason, count=count)
+    for sample in samples or []:
+        _append_exclusion_sample(stage, reason, sample)
+
+
+def build_exclusion_report(failed_stages=None):
+    """확인용 보고 구조를 만든다.
+
+    reviewSamples는 이유를 골고루 섞어 최대 20건까지 뽑는다. 제외가
+    10건 이상이면 가능한 한 10건 이상을 보여 JH님이 훑어볼 수 있게 한다.
+    """
+    stages = {}
+    buckets = []
+    total = 0
+    for stage, reasons in EXCLUSION_REPORT["stages"].items():
+        stages[stage] = {}
+        for reason, row in reasons.items():
+            samples = list(row.get("samples", []))[:_EXCLUSION_SAMPLE_CAP]
+            stages[stage][reason] = {"count": int(row.get("count", 0)),
+                                     "samples": samples}
+            total += int(row.get("count", 0))
+            if samples:
+                buckets.append(samples)
+    review = []
+    index = 0
+    while len(review) < 20:
+        progressed = False
+        for bucket in buckets:
+            if index < len(bucket) and len(review) < 20:
+                review.append(bucket[index])
+                progressed = True
+        if not progressed:
+            break
+        index += 1
+    return {
+        "version": 1,
+        "generatedAt": collected_at_text(),
+        "purpose": "수집 필터 제외 건수와 샘플 확인용. 앱 화면 표시용이 아님",
+        "policy": {
+            "sampleRule": "이유별 샘플을 보관하고, 점검 샘플은 이유를 섞어 최대 20건",
+            "correctionRule": "정정공시와 원래 공시는 중복으로 제외하지 않음",
+            "judgmentRule": "판단이 필요한 공시는 데이터에서 빼지 않음",
+        },
+        "totalExcluded": total,
+        "failedStages": list(failed_stages or []),
+        "stages": stages,
+        "reviewSamples": review,
+    }
+
+
+def write_exclusion_report(failed_stages=None):
+    DATA.mkdir(exist_ok=True)
+    payload = build_exclusion_report(failed_stages)
+    (DATA / "exclusion-report.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    return payload
 
 
 def parse_collected_date(value):
@@ -416,6 +515,8 @@ def collect_stocks():
     zf = zipfile.ZipFile(io.BytesIO(body))
     root = ET.fromstring(zf.read(zf.namelist()[0]))
     total, listed = 0, []
+    no_stock_code = 0
+    no_stock_samples = []
     for item in root.iter("list"):
         total += 1
         stock = (item.findtext("stock_code") or "").strip()
@@ -423,8 +524,25 @@ def collect_stocks():
             listed.append({"name": (item.findtext("corp_name") or "").strip(),
                            "stockCode": stock,
                            "corpCode": (item.findtext("corp_code") or "").strip()})
+        else:
+            no_stock_code += 1
+            if len(no_stock_samples) < 10:
+                no_stock_samples.append({
+                    "name": (item.findtext("corp_name") or "").strip(),
+                    "corpCode": (item.findtext("corp_code") or "").strip()})
+    record_exclusion_samples("종목 목록 수집", "종목코드 없음(비상장 등)",
+                             no_stock_code, no_stock_samples)
     krx, warning = fetch_krx_listed()
     cleaned, diag = clean_stocks(listed, krx)
+    reason_names = {"delisted": "상장폐지·합병 옛 회사",
+                    "spac": "스팩·기업인수목적",
+                    "preferred": "우선주", "etf": "ETF·ETN",
+                    "konex": "코넥스"}
+    for key, reason in reason_names.items():
+        record_exclusion_samples(
+            "종목 목록 정제", reason,
+            diag.get("removedCounts", {}).get(key, 0),
+            diag.get("removedSamples", {}).get(key, []))
     out = {"source": "OPEN DART corpCode.xml + 금융위원회_KRX상장종목정보",
            "attribution": KRX_ATTRIBUTION,
            "collectedAt": collected_at_text(),
@@ -1053,6 +1171,14 @@ def collect_ipo(days):
     reason_counts = {}
     for x in diag:
         reason_counts[x["reason"]] = reason_counts.get(x["reason"], 0) + 1
+    # 공모 진단 중 실제 제외·미생성 사유만 누락 보고에 옮긴다.
+    # 일정 생성 같은 성공 기록은 제외로 세지 않는다.
+    for x in diag:
+        reason = str(x.get("reason", ""))
+        if any(word in reason for word in
+               ("제외", "과거", "못 찾음", "상한 도달")):
+            record_exclusion("공모 일정 수집", reason, {
+                "name": x.get("corpName", ""), "rceptNo": x.get("rceptNo", "")})
     return {"source": "OPEN DART list.json + estkRs.json + document.xml",
             "collectedAt": collected_at_text(), "lookbackDays": days,
             "filingsChecked": checked, "spacSkipped": spac_skipped,
@@ -1096,12 +1222,30 @@ def _trim_disc(row):
             "rceptNo": row["rceptNo"], "rceptDt": row["rceptDt"]}
 
 
-def merge_disclosures(existing, new_rows, cutoff_dt):
-    """기존 행 + 새 행을 접수번호로 중복 제거해 합치고 cutoff 이전은 버린다."""
-    by_no = {r["rceptNo"]: r for r in existing}
-    for r in new_rows:
-        by_no[r["rceptNo"]] = r
-    rows = [r for r in by_no.values() if r["rceptDt"] >= cutoff_dt]
+def merge_disclosures(existing, new_rows, cutoff_dt, report_stage=None):
+    """기존 행 + 새 행을 접수번호로 중복 제거해 합치고 cutoff 이전은 버린다.
+
+    report_stage가 있으면 완전 중복(같은 접수번호)과 보관 기간 만료를
+    누락 보고에 기록한다. 정정공시는 접수번호가 달라 중복이 아니다.
+    """
+    by_no = {}
+    for r in list(existing) + list(new_rows):
+        rcept_no = r["rceptNo"]
+        if rcept_no in by_no and report_stage:
+            record_exclusion(report_stage, "완전 중복(같은 접수번호)", {
+                "name": r.get("corpName", ""), "stockCode": r.get("stockCode", ""),
+                "reportName": r.get("reportName", ""), "rceptNo": rcept_no,
+                "rceptDt": r.get("rceptDt", "")})
+        by_no[rcept_no] = r
+    rows = []
+    for r in by_no.values():
+        if r["rceptDt"] >= cutoff_dt:
+            rows.append(r)
+        elif report_stage:
+            record_exclusion(report_stage, "보관 기간 만료", {
+                "name": r.get("corpName", ""), "stockCode": r.get("stockCode", ""),
+                "reportName": r.get("reportName", ""),
+                "rceptNo": r.get("rceptNo", ""), "rceptDt": r.get("rceptDt", "")})
     rows.sort(key=lambda r: r["rceptNo"], reverse=True)
     return rows
 
@@ -1142,6 +1286,11 @@ def _fetch_disclosure_rows(bgn, end, max_pages, pblntf_ty=None,
         for x in d.get("list", []):
             code = (x.get("stock_code") or "").strip()
             if not code:
+                record_exclusion("공시 수집", "종목코드 없음", {
+                    "name": x.get("corp_name", ""),
+                    "reportName": x.get("report_nm", ""),
+                    "rceptNo": x.get("rcept_no", ""),
+                    "rceptDt": x.get("rcept_dt", "")})
                 continue
             rows.append({"corpName": x.get("corp_name", ""),
                          "stockCode": code,
@@ -1237,7 +1386,8 @@ def collect_disclosures(keep_days=DISC_KEEP_DAYS):
     if failures and not new_rows and not existing:
         # 아무것도 못 모았으면 빈 아카이브로 기존 파일을 덮지 않는다
         raise RuntimeError("공시 수집 실패: " + "; ".join(failures[:3]))
-    merged = merge_disclosures(existing, new_rows, cutoff_dt)
+    merged = merge_disclosures(existing, new_rows, cutoff_dt,
+                               report_stage="공시 병합")
     months = split_disclosures_by_month(merged)
     DATA.mkdir(exist_ok=True)
     index_months = []
@@ -1320,7 +1470,16 @@ def _fetch_periodic_rows(bgn, end):
         got, fetched, _ = _fetch_disclosure_rows(cur, chunk_end, 200,
                                                  pblntf_ty="A",
                                                  failures=failures)
-        rows += [r for r in got if is_periodic_report(r["reportName"])]
+        for r in got:
+            if is_periodic_report(r["reportName"]):
+                rows.append(r)
+            else:
+                record_exclusion("정기공시 수집", "정기보고서 아님", {
+                    "name": r.get("corpName", ""),
+                    "stockCode": r.get("stockCode", ""),
+                    "reportName": r.get("reportName", ""),
+                    "rceptNo": r.get("rceptNo", ""),
+                    "rceptDt": r.get("rceptDt", "")})
         pages += fetched
         cur = chunk_end + timedelta(days=1)
     return rows, pages, failures
@@ -1353,7 +1512,8 @@ def collect_periodic(keep_years=PERIODIC_KEEP_YEARS):
     new_rows, pages, failures = _fetch_periodic_rows(bgn, end)
     if failures and not new_rows and not existing:
         raise RuntimeError("정기공시 수집 실패: " + "; ".join(failures[:3]))
-    merged = merge_disclosures(existing, new_rows, cutoff_dt)
+    merged = merge_disclosures(existing, new_rows, cutoff_dt,
+                               report_stage="정기공시 병합")
     years = split_periodic_by_year(merged)
     DATA.mkdir(exist_ok=True)
     index_years = []
@@ -1643,7 +1803,29 @@ def self_test():
     assert parse_collected_date("2026-12-31") == date(2026, 12, 31)
     assert parse_collected_date("2026-12-31T18:00:00+09:00") == date(2026, 12, 31)
     assert parse_collected_date("bad") is None
-    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 표 추출, 대표주관회사 추출, 검증 규칙, 정기공시 판별/병합, 재시도, 한국 시간")
+    # 데이터 누락 보고: 단계·이유별 건수와 점검 샘플, 정정은 중복 아님
+    reset_exclusion_report()
+    record_exclusion_samples("종목 목록 정제", "코넥스", 2,
+                             ["예시코넥스(000001)", "다른코넥스(000002)"])
+    dup_old = [{"stockCode": "005930", "reportName": "사업보고서",
+                "rceptNo": "20270101000001", "rceptDt": "20270101"}]
+    dup_new = [{"stockCode": "005930", "reportName": "사업보고서",
+                "rceptNo": "20270101000001", "rceptDt": "20270101"},
+               {"stockCode": "005930", "reportName": "[기재정정]사업보고서",
+                "rceptNo": "20270102000001", "rceptDt": "20270102"},
+               {"stockCode": "005930", "reportName": "옛 공시",
+                "rceptNo": "20250101000001", "rceptDt": "20250101"}]
+    merged_report = merge_disclosures(dup_old, dup_new, "20260101",
+                                      report_stage="공시 병합")
+    assert len(merged_report) == 2, merged_report
+    report = build_exclusion_report(["공모 일정"])
+    assert report["stages"]["종목 목록 정제"]["코넥스"]["count"] == 2
+    assert report["stages"]["공시 병합"]["완전 중복(같은 접수번호)"]["count"] == 1
+    assert report["stages"]["공시 병합"]["보관 기간 만료"]["count"] == 1
+    assert 1 <= len(report["reviewSamples"]) <= 20
+    assert report["failedStages"] == ["공모 일정"]
+    reset_exclusion_report()
+    print("self-test ok: 날짜 파싱, 정정 최신본, 종목 정제, KRX 파싱, 원본 표 추출, 대표주관회사 추출, 검증 규칙, 정기공시 판별/병합, 재시도, 한국 시간, 제외 보고")
 
 
 def main():
@@ -1655,6 +1837,7 @@ def main():
         self_test()
         return
     DATA.mkdir(exist_ok=True)
+    reset_exclusion_report()
     # 단계별 격리: 한 단계가 실패해도 나머지는 계속하고, 실패한 단계의
     # 기존 파일은 덮어쓰지 않는다. 전부 실패했을 때만 종료 코드 1.
     done, failed = 0, []
@@ -1733,6 +1916,10 @@ def main():
             print(f"::warning::정기공시 부분 실패: {f}")
     run_step("정기공시", do_periodic)
 
+    report = write_exclusion_report(failed)
+    print(f"제외 보고 {report['totalExcluded']}건, "
+          f"점검 샘플 {len(report['reviewSamples'])}건 "
+          "(data/exclusion-report.json)")
     if not done:
         print("::error::모든 수집 단계가 실패했습니다. 기존 데이터는 그대로입니다.")
         sys.exit(1)
