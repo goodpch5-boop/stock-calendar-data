@@ -1,6 +1,6 @@
 {
  "source": "OPEN DART list.json + estkRs.json + document.xml",
- "collectedAt": "2027-01-01T11:24:31+09:00",
+ "collectedAt": "2027-01-02T02:01:57+09:00",
  "lookbackDays": 90,
  "filingsChecked": 56,
  "spacSkipped": 6,
@@ -484,26 +484,26 @@
   },
   "failures": [],
   "reasonCounts": {
-   "estkRs 비어 있음(시도1, status=000, 기간 20261003~20270101)": 3,
-   "estkRs 비어 있음(시도2, status=000, 기간 20260101~20270101)": 8,
+   "estkRs 비어 있음(시도1, status=000, 기간 20261004~20270102)": 3,
+   "estkRs 비어 있음(시도2, status=000, 기간 20260102~20270102)": 8,
    "원본 표에서 일반청약자 청약기일/납입기일을 못 찾음": 6,
    "일정 생성": 8,
    "원본 표 추출로 일정 생성": 8,
    "청약·납입 모두 과거": 40,
    "원본 다운로드 실패: BadZipFile": 2,
    "스팩(기업인수목적) 공모 제외": 6,
-   "estkRs 비어 있음(시도1, status=013, 기간 20261003~20270101)": 5
+   "estkRs 비어 있음(시도1, status=013, 기간 20261004~20270102)": 5
   },
   "details": [
    {
     "corpName": "디알엑스",
     "rceptNo": "20261231000549",
-    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261003~20270101)"
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261004~20270102)"
    },
    {
     "corpName": "디알엑스",
     "rceptNo": "20261231000549",
-    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260101~20270101)"
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260102~20270102)"
    },
    {
     "corpName": "디알엑스",
@@ -693,12 +693,12 @@
    {
     "corpName": "태석광학",
     "rceptNo": "20261215000440",
-    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261003~20270101)"
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261004~20270102)"
    },
    {
     "corpName": "태석광학",
     "rceptNo": "20261215000440",
-    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260101~20270101)"
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260102~20270102)"
    },
    {
     "corpName": "태석광학",
@@ -793,12 +793,12 @@
    {
     "corpName": "대동",
     "rceptNo": "20261203000342",
-    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261003~20270101)"
+    "reason": "estkRs 비어 있음(시도1, status=000, 기간 20261004~20270102)"
    },
    {
     "corpName": "대동",
     "rceptNo": "20261203000342",
-    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260101~20270101)"
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260102~20270102)"
    },
    {
     "corpName": "대동",
@@ -863,12 +863,12 @@
    {
     "corpName": "큐리언트",
     "rceptNo": "20261123000305",
-    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261003~20270101)"
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261004~20270102)"
    },
    {
     "corpName": "큐리언트",
     "rceptNo": "20261123000305",
-    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260101~20270101)"
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260102~20270102)"
    },
    {
     "corpName": "큐리언트",
@@ -878,12 +878,12 @@
    {
     "corpName": "이렘",
     "rceptNo": "20261123000256",
-    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261003~20270101)"
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261004~20270102)"
    },
    {
     "corpName": "이렘",
     "rceptNo": "20261123000256",
-    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260101~20270101)"
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260102~20270102)"
    },
    {
     "corpName": "이렘",
@@ -1096,12 +1096,12 @@
    {
     "corpName": "옵토닉스",
     "rceptNo": "20261029000504",
-    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261003~20270101)"
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261004~20270102)"
    },
    {
     "corpName": "옵토닉스",
     "rceptNo": "20261029000504",
-    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260101~20270101)"
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260102~20270102)"
    },
    {
     "corpName": "옵토닉스",
@@ -1111,12 +1111,12 @@
    {
     "corpName": "상지건설",
     "rceptNo": "20261029000422",
-    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261003~20270101)"
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261004~20270102)"
    },
    {
     "corpName": "상지건설",
     "rceptNo": "20261029000422",
-    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260101~20270101)"
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260102~20270102)"
    },
    {
     "corpName": "상지건설",
@@ -1300,12 +1300,12 @@
    {
     "corpName": "엘앤씨바이오",
     "rceptNo": "20261012000202",
-    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261003~20270101)"
+    "reason": "estkRs 비어 있음(시도1, status=013, 기간 20261004~20270102)"
    },
    {
     "corpName": "엘앤씨바이오",
     "rceptNo": "20261012000202",
-    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260101~20270101)"
+    "reason": "estkRs 비어 있음(시도2, status=000, 기간 20260102~20270102)"
    },
    {
     "corpName": "엘앤씨바이오",
