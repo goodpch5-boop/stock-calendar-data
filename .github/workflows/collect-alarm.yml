@@ -1,0 +1,39 @@
+name: 공시 알람 수집
+
+# 평일 한국시간 07:00~20:55, 5분 간격. GitHub cron은 UTC 기준이라
+# 한국시간 월~금 07시는 UTC 일~목 22시, 한국시간 20시는 UTC 11시다.
+# 밤사이 공시는 아침 첫 실행이 전날까지 덮고, 화면 데이터는 기존
+# 하루 2회 수집(collect.yml)이 맡는다. GitHub 스케줄은 지연·누락될 수
+# 있어 서버가 본 공시 기록으로 중복과 누락을 함께 막는다.
+on:
+  schedule:
+    - cron: "*/5 22-23 * * 0-4"
+    - cron: "*/5 0-11 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alarm-collect
+  cancel-in-progress: false
+
+jobs:
+  collect-alarm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 최근 공시 수집해 알람 서버로 전달
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          COLLECTOR_SECRET: ${{ secrets.COLLECTOR_SECRET }}
+          ALARM_SERVER_URL: ${{ secrets.ALARM_SERVER_URL }}
+          ALARM_PUBLISHABLE_KEY: ${{ secrets.ALARM_PUBLISHABLE_KEY }}
+        run: python3 collect-alarm.py
